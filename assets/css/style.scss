@@ -8,6 +8,34 @@ a:hover, a:focus { font-weight: inherit; }
 .nav-brand:hover, .nav-brand:focus { font-weight: 700; }
 .btn-cv:hover, .btn-cv:focus { font-weight: 600; }
 
+/* Icons: Font Awesome Free 6.7.2 (https://fontawesome.com/license/free), cut down to
+   the ones used here. To add one, add its code below and rebuild the font from
+   the full fa-solid-900.woff2 with fonttools:
+   pyftsubset fa-solid-900.woff2 --flavor=woff2 --output-file=assets/fonts/icons.woff2 \
+     --unicodes=U+F015,U+F077,U+F0B1,U+F121,U+F07C,U+F19D,U+F091,U+F1AB,U+F130,U+F2B9,U+F06E */
+@font-face {
+  font-family: "Icons";
+  font-weight: 900;
+  font-display: block;
+  src: url("../fonts/icons.woff2") format("woff2");
+}
+.fa-solid {
+  display: inline-block;
+  font: normal 900 1em/1 "Icons";
+  -webkit-font-smoothing: antialiased;
+}
+.fa-house::before { content: "\f015"; }
+.fa-chevron-up::before { content: "\f077"; }
+.fa-briefcase::before { content: "\f0b1"; }
+.fa-code::before { content: "\f121"; }
+.fa-folder-open::before { content: "\f07c"; }
+.fa-graduation-cap::before { content: "\f19d"; }
+.fa-trophy::before { content: "\f091"; }
+.fa-language::before { content: "\f1ab"; }
+.fa-microphone::before { content: "\f130"; }
+.fa-address-book::before { content: "\f2b9"; }
+.fa-eye::before { content: "\f06e"; }
+
 /* =========================================================
    STICKY NAV BAR
    ========================================================= */
@@ -131,6 +159,8 @@ body {
     top: 52px !important;
   }
 }
+
+.wrapper > header img { height: auto; }
 
 /* Hide the sidebar site-title h1, nav-brand already shows it */
 .wrapper > header h1 {

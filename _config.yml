@@ -1,9 +1,11 @@
 title: Amirhossein Mahdinejad
-logo: /assets/photo/Amirhossein-Mahdinejad.png
+logo: /assets/photo/Amirhossein-Mahdinejad.jpg
 description: Backend & AI Engineer
 show_downloads: false
 google_analytics:
 theme: jekyll-theme-minimal
+sass:
+  style: compressed
 
 # Posts collection
 collections:
