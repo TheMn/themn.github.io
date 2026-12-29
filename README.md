@@ -1,6 +1,14 @@
-<h1 style="display:none">TheMn – Cloud Backend Engineer</h1>
+<h1 style="display:none">TheMn – Backend &amp; AI Engineer</h1>
 
 ## <i class="fa-solid fa-briefcase" aria-hidden="true"></i> Work and Teaching Experiences
+
+### Artificial Intelligence Engineer - Whitefox Cloud Consulting (Australia)
+*Jan 2026 – Aug 2026*  
+- Built automated QA workflows with Anthropic Claude, Playwright and Postman for E2E and integration testing in Python and Node.js.
+- Focused on the AI Agents architecture design and best practices.
+
+> **Skills**: Anthropic Claude, Playwright, Postman, Python, Node.js
+
 
 ### Backend Engineer - GamerTag.app (Malta - remote)
 *May 2023 – May 2025 (Full-time)*  
@@ -61,11 +69,16 @@ Developed educational Android and web applications using Django and PHP.
 - **Python**: Used for ML algorithms and back-end web development with Django.  
 - **Modern JS**: Developed Google Apps Script applications for G Suite integration.  
 - **C/C++**: Preferred language for coding competitions and teaching.  
+- **AI & Data**: LLM APIs, AI agents, NLP, recommender systems and data visualization.  
 - **Git**: Familiar with version control systems, maintaining multiple GitHub repositories.  
 - **Linux**: Proficient in terminal commands on Kubuntu, an Ubuntu-based distribution.  
 - **LaTeX**: Used for academic papers and this CV.
 
 ## <i class="fa-solid fa-folder-open" aria-hidden="true"></i> Projects
+
+### AI effect on Grades and Degrees  
+*2026*  
+Interactive data-visualization project with charts and data storytelling.
 
 ### [Allamehelli5 Website](https://github.com/TheMn/internet-engineering-project)  
 *Oct 2019 - Sep 2022*  
@@ -81,6 +94,12 @@ Implemented simulated annealing to select features from a heart disease dataset 
 
 ## <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Education
 
+### Università degli Studi di Genova  
+**Corso di Laurea Magistrale in Digital Humanities** (2025 - Present)
+
+### University of Tehran  
+**M.Sc in Algorithms and Computations** (2021 - 2024)
+
 ### University of Guilan  
 **B.Sc in Computer Engineering** (Sep 2016 - Sep 2020)  
 - Bachelor's Project: *Automatic extraction of metadata from scientific papers*
@@ -89,6 +108,8 @@ Implemented simulated annealing to select features from a heart disease dataset 
 **Diploma in Physics and Mathematics Discipline** (Sep 2012 - Jun 2016)
 
 ## <i class="fa-solid fa-trophy" aria-hidden="true"></i> Achievements
+
+- **Silver Medalist (Individual)** - 2025 Italian Collegiate Programming Contest
 
 - **8th Place** - 2019 ICPC Asia Tehran Regional Contest (Team: Estefaadeye Abzaari)  
   Resulted in the University of Guilan increasing its competition team quota from one to three.
@@ -106,6 +127,7 @@ Implemented simulated annealing to select features from a heart disease dataset 
 
 ## <i class="fa-solid fa-microphone" aria-hidden="true"></i> Volunteering Experiences
 
+- **SWERC Coach** - 2026, coached University of Genoa team Pwnissa at SWERC in Cesena  
 - **Executive Director** - 2019 University of Guilan Programming Contest  
 - **Host and Orator** - 2019 University of Guilan Engineering Graduation Ceremony
 
