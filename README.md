@@ -76,9 +76,11 @@ Developed educational Android and web applications using Django and PHP.
 
 ## <i class="fa-solid fa-folder-open" aria-hidden="true"></i> Projects
 
-### AI effect on Grades and Degrees  
-*2026*  
-Interactive data-visualization project with charts and data storytelling.
+### [AI effect on Grades and Degrees](https://github.com/m-plus-mints/grades-after-ai)  
+*Oct 2026 - Dec 2026*  
+Built an interactive [data story](https://m-plus-mints.github.io/grades-after-ai/) about twenty years of university grades, before and after ChatGPT, with a team of three for the Data Visualization course at the University of Genoa. Worked on data preprocessing, back-end and front-end development.
+
+> **Skills**: D3.js, JavaScript, Python (Pandas, NumPy), Data Visualization, Data Storytelling
 
 ### [Allamehelli5 Website](https://github.com/TheMn/internet-engineering-project)  
 *Oct 2019 - Sep 2022*  
