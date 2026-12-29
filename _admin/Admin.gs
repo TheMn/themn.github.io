@@ -2,16 +2,18 @@
  * Private admin page for themn.github.io, runs on Google Apps Script.
  * Jekyll skips folders starting with "_", so this is never part of the website.
  *
+ * It lives in the same Apps Script project as the contact form, as extra files.
+ *
  * Setup:
  *   1. On GitHub, create a fine-grained token with access to this repository only
  *      and the "Contents: Read and write" permission.
- *   2. On https://script.google.com, create a new project (separate from the
- *      contact form). Paste this file into Code.gs, and Index.html into a new
- *      HTML file named "Index".
+ *   2. In the contact form project, add a script file named "Admin" with this code
+ *      and an HTML file named "Index" with the content of Index.html.
  *   3. Project Settings > Script Properties: add GITHUB_TOKEN with the token.
  *   4. Deploy > New deployment > Web app, with
  *      "Execute as: Me" and "Who has access: Only myself".
- *   5. Bookmark the web app URL.
+ *      Leave the existing contact form deployment as it is.
+ *   5. Bookmark the new web app URL.
  */
 var REPO   = 'TheMn/themn.github.io';
 var BRANCH = 'master';
@@ -59,7 +61,8 @@ function addPhoto(form) {
 
 /* Functions ending with "_" cannot be called from the page. */
 
-// Second lock, in case the web app is ever deployed with wider access.
+// The contact form deployment is open to anyone and shares this code, so every
+// admin function checks that the visitor is the owner.
 function checkOwner_() {
   var user = Session.getActiveUser().getEmail();
   if (!user || user !== Session.getEffectiveUser().getEmail()) throw new Error('Not allowed.');
