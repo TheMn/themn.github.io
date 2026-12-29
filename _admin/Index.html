@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <style>
+      body { max-width: 560px; margin: 0 auto; padding: 1rem; font: 15px/1.5 sans-serif; color: #444; }
+      form { margin-bottom: 2.5rem; }
+      label { display: block; margin-bottom: 0.8rem; font-weight: 600; }
+      input, textarea { display: block; width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; font-weight: 400; }
+      button { padding: 0.5rem 1.2rem; font: inherit; color: #fff; background: #267CB9; border: 0; border-radius: 4px; cursor: pointer; }
+      button:disabled { background: #aaa; }
+    </style>
+  </head>
+  <body>
+    <h2>New blog post</h2>
+    <form data-action="addPost">
+      <label>Title <input name="title" required></label>
+      <label>Date <input type="date" name="date" required></label>
+      <label>Content (Markdown) <textarea name="content" rows="12" required></textarea></label>
+      <button>Publish post</button>
+      <p class="status"></p>
+    </form>
+
+    <h2>New gallery photo</h2>
+    <form data-action="addPhoto">
+      <label>Title <input name="title" required></label>
+      <label>Date <input type="date" name="date" required></label>
+      <label>Caption <textarea name="caption" rows="3"></textarea></label>
+      <label>Tags (comma-separated) <input name="tags"></label>
+      <label>Image <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,.gif" required></label>
+      <button>Publish photo</button>
+      <p class="status"></p>
+    </form>
+
+    <script>
+      document.querySelectorAll('form').forEach(function (form) {
+        var button = form.querySelector('button');
+        var status = form.querySelector('.status');
+        form.elements.date.valueAsDate = new Date();
+
+        function done(message, ok) {
+          button.disabled = false;
+          status.textContent = message;
+          if (ok) {
+            form.reset();
+            form.elements.date.valueAsDate = new Date();
+          }
+        }
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          button.disabled = true;
+          status.textContent = 'Publishing...';
+          google.script.run
+            .withSuccessHandler(function (message) { done(message, true); })
+            .withFailureHandler(function (err) { done(err.message, false); })
+            [form.dataset.action](form);
+        });
+      });
+    </script>
+  </body>
+</html>

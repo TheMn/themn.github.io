@@ -32,6 +32,18 @@
         <p>This project is maintained by <a href="https://github.com/TheMn/themn.github.io">TheMn</a></p>
       </footer>
     </div>
+    <button id="back-to-top" type="button" aria-label="Back to top" title="Back to top">
+      <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>
+    </button>
     <script src="{{ "/assets/js/scale.fix.js" | relative_url }}"></script>
+    <script>
+      (function () {
+        var btn = document.getElementById('back-to-top');
+        function update() { btn.classList.toggle('visible', window.scrollY > 100); }
+        window.addEventListener('scroll', update, { passive: true });
+        btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        update();
+      })();
+    </script>
   </body>
 </html>

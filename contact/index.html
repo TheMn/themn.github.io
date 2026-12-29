@@ -40,7 +40,7 @@ permalink: /contact/
 
     <div class="form-group">
       <label for="cf-message">Message <span style="color:#d73a49">*</span></label>
-      <textarea id="cf-message" name="message" placeholder="Your message…" required></textarea>
+      <textarea id="cf-message" name="message" placeholder="Your message" required></textarea>
       <span class="form-error" id="err-message">Please enter a message.</span>
     </div>
 
@@ -100,7 +100,7 @@ permalink: /contact/
     }
 
     btn.disabled = true;
-    btn.textContent = 'Sending…';
+    btn.textContent = 'Sending...';
 
     fetch(endpoint, {
       method: 'POST',
