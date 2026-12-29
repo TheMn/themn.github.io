@@ -3,6 +3,11 @@
 
 @import "{{ site.theme }}";
 
+/* The theme makes links bold on hover, which changes their width and shifts the layout */
+a:hover, a:focus { font-weight: inherit; }
+.nav-brand:hover, .nav-brand:focus { font-weight: 700; }
+.btn-cv:hover, .btn-cv:focus { font-weight: 600; }
+
 /* =========================================================
    STICKY NAV BAR
    ========================================================= */
