@@ -58,13 +58,14 @@ permalink: /gallery/
 <div class="gallery-grid" id="local-gallery">
   {% for item in site.data.gallery %}
   <div class="gallery-card"
-       data-src="{{ item.image }}"
-       data-sub-html="<h4>{{ item.title }}</h4><p>{{ item.caption }}</p>">
-    <img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">
+       data-src="{{ item.image | escape }}"
+       {% comment %}Escaped twice: lightGallery inserts the decoded attribute as HTML.{% endcomment %}
+       data-sub-html="<h4>{{ item.title | escape | escape }}</h4><p>{{ item.caption | escape | escape }}</p>">
+    <img src="{{ item.image | escape }}" alt="{{ item.title | escape }}" loading="lazy">
     <div class="gallery-card-info">
-      <p class="gallery-card-title">{{ item.title }}</p>
+      <p class="gallery-card-title">{{ item.title | escape }}</p>
       {% if item.date %}<p class="gallery-card-date">{{ item.date }}</p>{% endif %}
-      {% if item.caption %}<p class="gallery-card-caption">{{ item.caption | truncate: 33 }}</p>{% endif %}
+      {% if item.caption %}<p class="gallery-card-caption">{{ item.caption | truncate: 33 | escape }}</p>{% endif %}
     </div>
   </div>
   {% endfor %}
@@ -293,6 +294,10 @@ permalink: /gallery/
   const username  = container.dataset.username;
   const key       = container.dataset.key;
 
+  function escapeHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   if (!username || !key || key === 'UNSPLASH_ACCESS_KEY') {
     document.getElementById('unsplash-section').style.display = 'none';
     return;
@@ -320,15 +325,15 @@ permalink: /gallery/
         var shortDesc = desc.length > 30 ? desc.slice(0, 30) + '…' : desc;
 
         card.innerHTML =
-          '<img src="' + photo.urls.small + '" alt="' + desc.replace(/"/g, '&quot;') + '" loading="lazy">' +
+          '<img src="' + photo.urls.small + '" alt="' + escapeHtml(desc) + '" loading="lazy">' +
           '<div class="gallery-card-info">' +
           '<p class="gallery-card-date">' + date + '</p>' +
-          (shortDesc ? '<p class="gallery-card-caption">' + shortDesc + '</p>' : '') +
+          (shortDesc ? '<p class="gallery-card-caption">' + escapeHtml(shortDesc) + '</p>' : '') +
           '<a class="gallery-unsplash-link" href="' + photo.links.html + '" target="_blank" rel="noopener">View on Unsplash ↗</a>' +
           '</div>';
 
         container.appendChild(card);
-        lgItems.push({ src: photo.urls.regular, subHtml: '<p>' + desc + '</p>' });
+        lgItems.push({ src: photo.urls.regular, subHtml: '<p>' + escapeHtml(desc) + '</p>' });
       });
 
       lightGallery(container, {

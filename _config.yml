@@ -17,6 +17,11 @@ contact_script_url: "CONTACT_SCRIPT_URL"
 
 # Non-secret config
 unsplash_username: "themn"
+# Giscus (blog comments) setup:
+#   1. Enable Discussions on the repository and install https://github.com/apps/giscus
+#   2. Enter the repository at https://giscus.app and pick a discussion category
+#   3. Copy the generated data-repo-id, data-category and data-category-id values here
+# Leave giscus_repo_id empty to turn comments off.
 giscus_repo_id: "MDEwOlJlcG9zaXRvcnkyMTQ2MzMyMTA="
 giscus_category: "Blog Comments"
 giscus_category_id: "DIC_kwDODMsK-s4C_U-C"
