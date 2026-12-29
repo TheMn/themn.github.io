@@ -38,8 +38,8 @@ and tracked tasks in Jira.
 > **Skills**: API testing, JavaScript, Data-driven testing, CI/CD, NoSQL databases
 
 ### Recommender Systems Researcher & Teaching Assistant - University of Tehran (Tehran - onsite) 
-*Apr 2022 - Sep 2024 (Part-time)*  
-- **Recommender Systems Researcher**: Working on hybrid algorithms based on matrix factorization.  
+*2022 - 2023 (Part-time)*  
+- **Recommender Systems Researcher**: Designed hybrid many-objective algorithms.  
 - **Teaching Assistant (Spring 2022)**: Assisted in Applied Machine Learning, mentoring students on Python packages like Numpy, Pandas, Matplotlib, and Scikit-learn.
 
 > **Skills**: Python, Evolutionary Algorithms, Recommender Systems, Linear Algebra
