@@ -1,4 +1,4 @@
-<h1 style="display:none">TheMn – Backend &amp; AI Engineer</h1>
+<h1 class="visually-hidden">Amirhossein Mahdinejad, Backend &amp; AI Engineer</h1>
 
 ## <i class="fa-solid fa-briefcase" aria-hidden="true"></i> Work and Teaching Experiences
 

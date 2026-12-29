@@ -8,9 +8,9 @@ permalink: /blog/
 <ul class="post-list">
   {% for post in site.posts %}
   <li class="post-item">
-    <h3 class="post-item-title">
+    <h2 class="post-item-title">
       <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
-    </h3>
+    </h2>
     <p class="post-item-meta">{{ post.date | date: "%B %-d, %Y" }}</p>
     {% if post.excerpt %}
     <p class="post-item-excerpt">{{ post.excerpt | strip_html | truncatewords: 40 }}</p>
@@ -19,5 +19,5 @@ permalink: /blog/
   {% endfor %}
 </ul>
 {% else %}
-<p style="color:#888;font-size:0.9rem;">No posts yet.</p>
+<p class="empty-note">No posts yet.</p>
 {% endif %}
