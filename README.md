@@ -2,7 +2,7 @@
 
 ## <i class="fa-solid fa-briefcase" aria-hidden="true"></i> Work and Teaching Experiences
 
-### Artificial Intelligence Engineer - Whitefox Cloud Consulting (Australia)
+### Artificial Intelligence Engineer - Whitefox Cloud Consulting (Australia - remote)
 *Jan 2026 – Aug 2026*  
 - Built automated QA workflows with Anthropic Claude, Playwright and Postman for E2E and integration testing in Python and Node.js.
 - Focused on the AI Agents architecture design and best practices.
@@ -10,7 +10,7 @@
 > **Skills**: Anthropic Claude, Playwright, Postman, Python, Node.js
 
 
-### Backend Engineer - GamerTag.app (Malta - remote)
+### Cloud Backend Engineer - GamerTag.app (Malta - remote)
 *May 2023 – May 2025 (Full-time)*  
 - Designed and implemented server-side solutions for a 10k+ user gamers’ social media platform in an AWS Serverless architecture.
 - Utilized key AWS services including DynamoDB,
