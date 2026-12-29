@@ -1,6 +1,6 @@
 <h1 style="display:none">TheMn – Cloud Backend Engineer</h1>
 
-## 💼 Work and Teaching Experiences
+## <i class="fa-solid fa-briefcase" aria-hidden="true"></i> Work and Teaching Experiences
 
 ### Backend Engineer - GamerTag.app (Malta - remote)
 *May 2023 – May 2025 (Full-time)*  
@@ -56,7 +56,7 @@ Developed educational Android and web applications using Django and PHP.
 
 > **Skills**: Python (Django), PHP, JavaScript, Bootstrap
 
-## 💻 Competences
+## <i class="fa-solid fa-code" aria-hidden="true"></i> Competences
 
 - **Python**: Used for ML algorithms and back-end web development with Django.  
 - **Modern JS**: Developed Google Apps Script applications for G Suite integration.  
@@ -65,7 +65,7 @@ Developed educational Android and web applications using Django and PHP.
 - **Linux**: Proficient in terminal commands on Kubuntu, an Ubuntu-based distribution.  
 - **LaTeX**: Used for academic papers and this CV.
 
-## 🚀 Projects
+## <i class="fa-solid fa-folder-open" aria-hidden="true"></i> Projects
 
 ### [Allamehelli5 Website](https://github.com/TheMn/internet-engineering-project)  
 *Oct 2019 - Sep 2022*  
@@ -79,7 +79,7 @@ Implemented simulated annealing to select features from a heart disease dataset 
 
 > **Skills**: Python, Evolutionary Algorithms, Machine Learning
 
-## 🎓 Education
+## <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Education
 
 ### University of Guilan  
 **B.Sc in Computer Engineering** (Sep 2016 - Sep 2020)  
@@ -88,7 +88,7 @@ Implemented simulated annealing to select features from a heart disease dataset 
 ### Allamehelli5 High School  
 **Diploma in Physics and Mathematics Discipline** (Sep 2012 - Jun 2016)
 
-## 🏆 Achievements
+## <i class="fa-solid fa-trophy" aria-hidden="true"></i> Achievements
 
 - **8th Place** - 2019 ICPC Asia Tehran Regional Contest (Team: Estefaadeye Abzaari)  
   Resulted in the University of Guilan increasing its competition team quota from one to three.
@@ -97,20 +97,20 @@ Implemented simulated annealing to select features from a heart disease dataset 
 
 - **Best Teacher in the Artificial Intelligence Branch** - 2023 Khwarizmi Youth Award (KYA)
 
-## 🌍 Languages
+## <i class="fa-solid fa-language" aria-hidden="true"></i> Languages
 
 - **Persian**: Native
 - **English**: Fluent
 - **Italian**: Elementary proficiency
 
 
-## 🎤 Volunteering Experiences
+## <i class="fa-solid fa-microphone" aria-hidden="true"></i> Volunteering Experiences
 
 - **Executive Director** - 2019 University of Guilan Programming Contest  
 - **Host and Orator** - 2019 University of Guilan Engineering Graduation Ceremony
 
 
-## 📝 References
+## <i class="fa-solid fa-address-book" aria-hidden="true"></i> References
 
 - **Dr. Rooholah Abedian**  
 Assistant Professor, University of Tehran  
