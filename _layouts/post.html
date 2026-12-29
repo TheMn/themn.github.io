@@ -2,7 +2,7 @@
 layout: default
 ---
 <div class="post-header">
-  <h2>{{ page.title }}</h2>
+  <h1>{{ page.title }}</h1>
   <p class="post-date">{{ page.date | date: "%B %-d, %Y" }}</p>
 </div>
 
@@ -31,7 +31,7 @@ layout: default
   </script>
 </div>
 {% else %}
-<div class="giscus-wrapper" style="color:#888;font-size:0.85rem;">
+<div class="giscus-wrapper">
   <p>Comments are not configured yet. See <code>_config.yml</code> for Giscus setup instructions.</p>
 </div>
 {% endif %}

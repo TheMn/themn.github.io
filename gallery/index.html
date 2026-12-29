@@ -5,11 +5,11 @@ permalink: /gallery/
 ---
 
 {% if site.data.gallery.size > 0 %}
-<p class="gallery-section-title">Photos</p>
+<h2 class="gallery-section-title">Photos</h2>
 <div class="gallery-grid" id="local-gallery">
   {% for item in site.data.gallery %}
-  <div class="gallery-card"
-       data-src="{{ item.image | escape }}"
+  <a class="gallery-card"
+       href="{{ item.image | escape }}"
        {% comment %}Escaped twice: lightGallery inserts the decoded attribute as HTML.{% endcomment %}
        data-sub-html="<h4>{{ item.title | escape | escape }}</h4><p>{{ item.caption | escape | escape }}</p>">
     <img src="{{ item.image | escape }}" alt="{{ item.title | escape }}" loading="lazy">
@@ -18,7 +18,7 @@ permalink: /gallery/
       {% if item.date %}<p class="gallery-card-date">{{ item.date }}</p>{% endif %}
       {% if item.caption %}<p class="gallery-card-caption">{{ item.caption | truncate: 33 | escape }}</p>{% endif %}
     </div>
-  </div>
+  </a>
   {% endfor %}
 </div>
 
@@ -31,13 +31,13 @@ permalink: /gallery/
   });
 </script>
 {% else %}
-<p style="color:#888;font-size:0.9rem;">No photos yet.</p>
+<p class="empty-note">No photos yet.</p>
 {% endif %}
 
 <link rel="preconnect" href="https://api.unsplash.com" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
 <div id="unsplash-section">
-  <p class="gallery-section-title">My Unsplash Work</p>
+  <h2 class="gallery-section-title">My Unsplash Work</h2>
   <div
     id="unsplash-gallery"
     class="gallery-grid"
