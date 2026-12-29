@@ -21,10 +21,21 @@ permalink: /gallery/
   </div>
   {% endfor %}
 </div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lightgallery-bundle.min.css">
+<script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/lightgallery.min.js"></script>
+<script>
+  lightGallery(document.getElementById('local-gallery'), {
+    selector: '.gallery-card',
+    download: false,
+  });
+</script>
 {% else %}
 <p style="color:#888;font-size:0.9rem;">No photos yet.</p>
 {% endif %}
 
+<link rel="preconnect" href="https://api.unsplash.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
 <div id="unsplash-section">
   <p class="gallery-section-title">My Unsplash Work</p>
   <div
@@ -43,19 +54,6 @@ permalink: /gallery/
     <a class="btn-submit" id="leave-link" target="_blank" rel="noopener">Open Unsplash</a>
   </form>
 </dialog>
-
-<!-- lightGallery for local images -->
-<script>
-(function () {
-  const el = document.getElementById('local-gallery');
-  if (!el || !el.children.length) return;
-  lightGallery(el, {
-    selector: '.gallery-card',
-    dynamic: false,
-    download: false,
-  });
-})();
-</script>
 
 <!-- Unsplash photos -->
 <script>
@@ -119,7 +117,7 @@ permalink: /gallery/
     if (typeof views === 'number') {
       const line = addLine(info, 'gallery-card-views', ' ' + views.toLocaleString('en-US') + ' views');
       const icon = document.createElement('i');
-      icon.className = 'fa-regular fa-eye';
+      icon.className = 'fa-solid fa-eye';
       icon.setAttribute('aria-hidden', 'true');
       line.prepend(icon);
     }

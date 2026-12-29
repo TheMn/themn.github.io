@@ -32,6 +32,32 @@
     </form>
 
     <script>
+      // Shrinks big photos before the upload so the gallery stays fast.
+      // This also drops hidden details such as the GPS location.
+      var MAX_SIDE = 1600;
+      var photoInput = document.querySelector('[name=image]');
+      photoInput.addEventListener('change', function () {
+        var file = photoInput.files[0];
+        if (!file || file.type === 'image/gif') return;
+        var button = photoInput.form.querySelector('button');
+        button.disabled = true;
+        createImageBitmap(file).then(function (image) {
+          var scale  = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+          var canvas = document.createElement('canvas');
+          canvas.width  = Math.round(image.width * scale);
+          canvas.height = Math.round(image.height * scale);
+          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+          return new Promise(function (resolve) { canvas.toBlob(resolve, file.type, 0.85); });
+        }).then(function (blob) {
+          var files = new DataTransfer();
+          files.items.add(new File([blob], file.name, { type: blob.type }));
+          photoInput.files = files.files;
+        }).catch(function () {
+          photoInput.value = '';
+          photoInput.form.querySelector('.status').textContent = 'This image could not be read. Try another file.';
+        }).finally(function () { button.disabled = false; });
+      });
+
       document.querySelectorAll('form').forEach(function (form) {
         var button = form.querySelector('button');
         var status = form.querySelector('.status');

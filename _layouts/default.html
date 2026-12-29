@@ -18,7 +18,7 @@
       <header>
         {% assign sidebar_img = page.sidebar_image | default: site.logo %}
         {% if sidebar_img %}
-          <img src="{{ sidebar_img | relative_url }}" alt="{{ page.title | default: site.title }}" />
+          <img src="{{ sidebar_img | relative_url }}" alt="{{ page.title | default: site.title }}"{% unless page.sidebar_image %} width="800" height="1067"{% endunless %} />
         {% endif %}
 
         <p>{{ page.sidebar_description | default: site.description | default: site.github.project_tagline }}</p>
