@@ -4,6 +4,8 @@ description: Backend & AI Engineer
 show_downloads: false
 google_analytics:
 theme: jekyll-theme-minimal
+titles_from_headings:
+  enabled: false
 sass:
   style: compressed
 

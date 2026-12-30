@@ -31,8 +31,8 @@
       button.remove { margin-inline-start: auto; color: var(--error); }
       button:disabled { opacity: 0.6; cursor: default; }
 
-      .tabs { display: flex; gap: 0.5rem; margin: 1.25rem 0 1.5rem; border-bottom: 1px solid var(--border); }
-      .tabs button { margin-bottom: -1px; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; }
+      .tabs { display: flex; margin: 1.25rem 0 1.5rem; border-bottom: 1px solid var(--border); }
+      .tabs button { margin-bottom: -1px; padding: 0 0.65rem; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; }
       .tabs [aria-selected=true] { font-weight: 600; color: var(--accent); border-color: var(--accent); }
 
       #message { margin-bottom: 1.25rem; padding: 0.75rem 1rem; color: #1a6b2d; background: #e6f4ea; border: 1px solid #a8d5b5; border-radius: 6px; }
@@ -60,11 +60,13 @@
       .toolbar button:hover { background: #fff; border-color: var(--border); }
       .toolbar .toggle-preview { margin-inline-start: auto; color: var(--accent); }
       .editor textarea { min-height: 380px; border: 0; border-radius: 0 0 6px 6px; line-height: 1.7; }
+      .editor.short textarea, .editor.short .preview { min-height: 230px; }
       .preview { min-height: 380px; padding: 1rem 1.25rem; line-height: 1.75; overflow-wrap: break-word; }
       .preview img { max-width: 100%; }
       .preview blockquote { margin-inline: 0; padding-inline-start: 1.25rem; border-inline-start: 1px solid var(--border); font-style: italic; }
       .preview pre { padding: 0.75rem 1rem; overflow-x: auto; background: var(--surface); }
 
+      #portrait-preview { display: block; width: 120px; margin-bottom: 0.75rem; border-radius: 6px; }
       #photo-preview { display: block; max-width: 100%; max-height: 300px; margin-bottom: 0.75rem; border-radius: 6px; }
 
       dialog { width: min(420px, 90vw); padding: 1.25rem; color: inherit; border: 1px solid var(--border); border-radius: 6px; }
@@ -81,9 +83,10 @@
       </div>
 
       <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tab-posts" aria-controls="posts" aria-selected="true">Blog posts</button>
+        <button type="button" role="tab" id="tab-posts" aria-controls="posts" aria-selected="true">Blog</button>
         <button type="button" role="tab" id="tab-photos" aria-controls="photos" aria-selected="false" tabindex="-1">Photos</button>
         <button type="button" role="tab" id="tab-home" aria-controls="home" aria-selected="false" tabindex="-1">Homepage</button>
+        <button type="button" role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" tabindex="-1">Settings</button>
       </div>
 
       <div id="message" role="status" hidden></div>
@@ -159,6 +162,33 @@
             <textarea id="home-content" name="content" required></textarea>
           </div>
           <p class="hint">Keep the parts like &lt;i class="..."&gt;&lt;/i&gt;, they draw the icons. The preview leaves the icons out.</p>
+          <div class="actions">
+            <button class="primary save">Save changes</button>
+            <button type="button" class="cancel">Undo all changes</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <form>
+          <h2>Settings</h2>
+          <input type="hidden" name="sha">
+          <label for="settings-title">Name of the website</label>
+          <input id="settings-title" name="title" required>
+          <label for="settings-description">Your role <span>(shown under your photo and on Google)</span></label>
+          <input id="settings-description" name="description" required>
+          <label for="settings-cv">CV <span>(choose a PDF only to replace the current one)</span></label>
+          <input id="settings-cv" type="file" name="cv" accept=".pdf">
+          <label for="settings-portrait">Your photo <span>(choose a file only to replace this one)</span></label>
+          <img id="portrait-preview" alt="Your photo">
+          <input id="settings-portrait" type="file" name="portrait" accept=".jpg,.jpeg,.png,.webp">
+          <label for="settings-contact">Contact details</label>
+          <div class="editor short">
+            <textarea id="settings-contact" name="contact" required></textarea>
+          </div>
+          <p class="hint">Keep an empty line between two details.</p>
+          <label for="settings-unsplash">Unsplash username</label>
+          <input id="settings-unsplash" name="unsplash" required>
           <div class="actions">
             <button class="primary save">Save changes</button>
             <button type="button" class="cancel">Undo all changes</button>
@@ -257,7 +287,7 @@
       }
 
       /* Tabs */
-      var tabs = [$('#tab-posts'), $('#tab-photos'), $('#tab-home')];
+      var tabs = [$('#tab-posts'), $('#tab-photos'), $('#tab-home'), $('#tab-settings')];
       function openTab(tab) {
         tabs.forEach(function (other) {
           var active = other === tab;
@@ -381,25 +411,41 @@
         }
       });
 
-      /* Homepage */
-      var homeForm = $('#home form');
-      function fillHome() {
-        homeForm.elements.content.value = site.home.content;
-        homeForm.elements.sha.value     = site.home.sha;
-        dirty(homeForm, false);
+      /* Homepage and settings: one form each, always open */
+      function setUpPage(panel, action, fill) {
+        var form = $('form', $(panel));
+        function show() {
+          form.reset();
+          fill(form.elements);
+          dirty(form, false);
+        }
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          send(form, action);
+        });
+        $('.cancel', form).addEventListener('click', function () { if (mayLeave(form)) show(); });
+        return function () { if (!form.matches('.dirty')) show(); };
       }
-      homeForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        send(homeForm, 'saveHome');
+
+      var renderHome = setUpPage('#home', 'saveHome', function (fields) {
+        fields.content.value = site.home.content;
+        fields.sha.value     = site.home.sha;
       });
-      $('.cancel', homeForm).addEventListener('click', function () { if (mayLeave(homeForm)) fillHome(); });
+
+      var renderSettings = setUpPage('#settings', 'saveSettings', function (fields) {
+        ['title', 'description', 'unsplash', 'contact', 'sha'].forEach(function (name) {
+          fields[name].value = site.settings[name];
+        });
+        $('#portrait-preview').src = site.settings.portrait;
+      });
 
       function refresh() {
         return server('load').then(function (data) {
           site = data;
           renderPosts(site.drafts.concat(site.posts));
           renderPhotos(site.photos);
-          if (!homeForm.matches('.dirty')) fillHome();
+          renderHome();
+          renderSettings();
         });
       }
 
@@ -548,7 +594,8 @@
       // Shrinks big photos before the upload so the website stays fast.
       // This also drops hidden details such as the GPS location.
       var MAX_SIDE = 1600;
-      function shrink(input, show) {
+      // With a size in "crop", the image is cut to exactly that size instead.
+      function shrink(input, show, crop) {
         var file = input.files[0];
         if (!file) return;
         if (file.type === 'image/gif') return show(URL.createObjectURL(file));
@@ -556,11 +603,14 @@
         save.disabled = true;
         createImageBitmap(file).then(function (image) {
           var scale  = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+          if (crop) scale = Math.max(crop.width / image.width, crop.height / image.height);
+          var width  = Math.round(image.width * scale);
+          var height = Math.round(image.height * scale);
           var canvas = document.createElement('canvas');
-          canvas.width  = Math.round(image.width * scale);
-          canvas.height = Math.round(image.height * scale);
-          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-          return new Promise(function (resolve) { canvas.toBlob(resolve, file.type, 0.85); });
+          canvas.width  = crop ? crop.width : width;
+          canvas.height = crop ? crop.height : height;
+          canvas.getContext('2d').drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+          return new Promise(function (resolve) { canvas.toBlob(resolve, crop ? 'image/jpeg' : file.type, 0.85); });
         }).then(function (blob) {
           var files = new DataTransfer();
           files.items.add(new File([blob], file.name, { type: blob.type }));
@@ -573,6 +623,9 @@
       }
       $('#photo-image').addEventListener('change', function (e) { shrink(e.target, showImage); });
       $('#image-file').addEventListener('change', function (e) { shrink(e.target, function () {}); });
+      $('#settings-portrait').addEventListener('change', function (e) {
+        shrink(e.target, function (src) { $('#portrait-preview').src = src; }, { width: 800, height: 1067 });
+      });
 
       say('Loading...', 'busy');
       refresh().then(function () { say(''); }).catch(fail);

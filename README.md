@@ -1,5 +1,3 @@
-<h1 class="visually-hidden">Amirhossein Mahdinejad, Backend &amp; AI Engineer</h1>
-
 ## <i class="fa-solid fa-briefcase" aria-hidden="true"></i> Work and Teaching Experiences
 
 ### Artificial Intelligence Engineer - Whitefox Cloud Consulting (Australia - remote)

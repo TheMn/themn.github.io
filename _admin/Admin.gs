@@ -19,11 +19,15 @@ var OWNER  = 'TheMn';
 var REPO   = 'themn.github.io';
 var BRANCH = 'master';
 
-var HOME    = 'README.md';
-var POSTS   = '_posts';
-var GALLERY = '_data/gallery.json';
-var PHOTOS  = 'assets/images/gallery';
-var UPLOADS = 'assets/images/uploads';
+var HOME     = 'README.md';
+var CONFIG   = '_config.yml';
+var CONTACT  = '_includes/contact.md';
+var CV       = 'Amirhossein_Mahdinejad.pdf';
+var PORTRAIT = 'assets/photo/Amirhossein-Mahdinejad.jpg';
+var POSTS    = '_posts';
+var GALLERY  = '_data/gallery.json';
+var PHOTOS   = 'assets/images/gallery';
+var UPLOADS  = 'assets/images/uploads';
 
 function doGet() {
   checkOwner_();
@@ -39,6 +43,14 @@ function load() {
   var site = read_();
   return {
     home: site.home,
+    settings: {
+      title: getField_(site.config, 'title'),
+      description: getField_(site.config, 'description'),
+      unsplash: getField_(site.config, 'unsplash_username'),
+      contact: site.contact,
+      sha: site.settingsSha,
+      portrait: 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + site.head + '/' + PORTRAIT
+    },
     drafts: drafts_(),
     posts: site.posts.map(function (post) {
       return { path: post.path, sha: post.sha, title: post.title, date: post.date, content: post.content };
@@ -60,6 +72,29 @@ function saveHome(form) {
   if (site.home.sha !== form.sha) throw new Error(CHANGED);
   commit_(site, 'Edit homepage', [textFile_(HOME, tidy_(form.content) + '\n')]);
   return 'Homepage saved. The website updates in about a minute.';
+}
+
+function saveSettings(form) {
+  checkOwner_();
+  var site = read_();
+  if (site.settingsSha !== form.sha) throw new Error(CHANGED);
+
+  var config = site.config;
+  config = setField_(config, 'title', JSON.stringify(form.title.trim()));
+  config = setField_(config, 'description', JSON.stringify(form.description.trim()));
+  config = setField_(config, 'unsplash_username', JSON.stringify(form.unsplash.trim().replace(/^@/, '')));
+  var files = [textFile_(CONFIG, config), textFile_(CONTACT, tidy_(form.contact) + '\n')];
+
+  // The CV and the portrait keep their names, so links to them stay the same.
+  if (hasFile_(form.cv)) {
+    if (!/\.pdf$/i.test(form.cv.getName())) throw new Error('The CV has to be a PDF file.');
+    files.push({ path: CV, contents: Utilities.base64Encode(form.cv.getBytes()) });
+  }
+  if (hasFile_(form.portrait)) {
+    files.push({ path: PORTRAIT, contents: Utilities.base64Encode(form.portrait.getBytes()) });
+  }
+  commit_(site, 'Edit settings', files);
+  return 'Settings saved. The website updates in about a minute.';
 }
 
 // Adds a post, or changes the one in form.path.
@@ -121,7 +156,7 @@ function savePhoto(form) {
   checkOwner_();
   checkTitleAndDate_(form);
   var site    = read_();
-  var file    = form.image && form.image.getBytes && form.image.getBytes().length ? form.image : null;
+  var file    = hasFile_(form.image) ? form.image : null;
   var added   = [];
   var deleted = [];
   var photo   = {};
@@ -201,6 +236,10 @@ function textFile_(path, text) {
   return { path: path, contents: Utilities.base64Encode(text, Utilities.Charset.UTF_8) };
 }
 
+function hasFile_(file) {
+  return Boolean(file && file.getBytes && file.getBytes().length);
+}
+
 function imageFile_(start, name, file) {
   var ext = file.getName().split('.').pop().toLowerCase();
   if (['jpg', 'jpeg', 'png', 'webp', 'gif'].indexOf(ext) === -1) throw new Error('Use a JPG, PNG, WebP or GIF image.');
@@ -269,13 +308,15 @@ function parsePost_(entry) {
   };
 }
 
-// Reads the homepage, all posts and the photo list in one request.
+// Reads everything the admin page shows in one request.
 function read_() {
   var repo = graphql_(
-    'query($owner: String!, $name: String!, $branch: String!, $home: String!, $posts: String!, $gallery: String!) {' +
+    'query($owner: String!, $name: String!, $branch: String!, $home: String!, $config: String!, $contact: String!, $posts: String!, $gallery: String!) {' +
     '  repository(owner: $owner, name: $name) {' +
     '    ref(qualifiedName: $branch) { target { oid } }' +
     '    home: object(expression: $home) { ... on Blob { oid text } }' +
+    '    config: object(expression: $config) { ... on Blob { oid text } }' +
+    '    contact: object(expression: $contact) { ... on Blob { oid text } }' +
     '    posts: object(expression: $posts) { ... on Tree { entries { name oid object { ... on Blob { text } } } } }' +
     '    gallery: object(expression: $gallery) { ... on Blob { oid text } }' +
     '  }' +
@@ -285,6 +326,8 @@ function read_() {
       name: REPO,
       branch: 'refs/heads/' + BRANCH,
       home: BRANCH + ':' + HOME,
+      config: BRANCH + ':' + CONFIG,
+      contact: BRANCH + ':' + CONTACT,
       posts: BRANCH + ':' + POSTS,
       gallery: BRANCH + ':' + GALLERY
     }
@@ -293,6 +336,9 @@ function read_() {
   return {
     head: repo.ref.target.oid,
     home: { content: repo.home.text.replace(/\r\n/g, '\n'), sha: repo.home.oid },
+    config: repo.config.text,
+    contact: repo.contact.text.trim(),
+    settingsSha: repo.config.oid + repo.contact.oid,
     posts: (repo.posts ? repo.posts.entries : [])
       .filter(function (entry) { return /\.(md|markdown)$/.test(entry.name); })
       .map(parsePost_)
