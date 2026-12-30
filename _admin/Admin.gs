@@ -19,9 +19,11 @@ var OWNER  = 'TheMn';
 var REPO   = 'themn.github.io';
 var BRANCH = 'master';
 
+var HOME    = 'README.md';
 var POSTS   = '_posts';
 var GALLERY = '_data/gallery.json';
-var IMAGES  = 'assets/images/gallery';
+var PHOTOS  = 'assets/images/gallery';
+var UPLOADS = 'assets/images/uploads';
 
 function doGet() {
   checkOwner_();
@@ -36,6 +38,8 @@ function load() {
   checkOwner_();
   var site = read_();
   return {
+    home: site.home,
+    drafts: drafts_(),
     posts: site.posts.map(function (post) {
       return { path: post.path, sha: post.sha, title: post.title, date: post.date, content: post.content };
     }),
@@ -48,6 +52,14 @@ function load() {
 function preview(text) {
   checkOwner_();
   return github_('markdown', { text: text, mode: 'markdown' });
+}
+
+function saveHome(form) {
+  checkOwner_();
+  var site = read_();
+  if (site.home.sha !== form.sha) throw new Error(CHANGED);
+  commit_(site, 'Edit homepage', [textFile_(HOME, tidy_(form.content) + '\n')]);
+  return 'Homepage saved. The website updates in about a minute.';
 }
 
 // Adds a post, or changes the one in form.path.
@@ -63,16 +75,45 @@ function savePost(form) {
     if (!old || old.sha !== form.sha) throw new Error(CHANGED);
     head = old.head;
   } else {
-    path = POSTS + '/' + slug_(form) + '.md';
+    path = POSTS + '/' + form.date + '-' + slug_(form.title) + '.md';
     if (find_(site.posts, 'path', path)) throw new Error('There is already a post with this title and date.');
   }
 
   head = setField_(head, 'title', JSON.stringify(form.title));
   head = setField_(head, 'date', form.date);
-  var text = '---\n' + head + '\n---\n\n' + form.content.replace(/\r\n/g, '\n').trim() + '\n';
+  var text = '---\n' + head + '\n---\n\n' + tidy_(form.content) + '\n';
 
   commit_(site, (form.path ? 'Edit post: ' : 'Add post: ') + form.title, [textFile_(path, text)]);
+  if (form.draft) deleteDraft_(form.draft);
   return 'Post saved. The website updates in about a minute.';
+}
+
+function removePost(form) {
+  checkOwner_();
+  if (form.draft) {
+    deleteDraft_(form.draft);
+    return 'Draft deleted.';
+  }
+  var site = read_();
+  var post = find_(site.posts, 'path', form.path);
+  if (!post || post.sha !== form.sha) throw new Error(CHANGED);
+  commit_(site, 'Delete post: ' + post.title, [], [{ path: post.path }]);
+  return 'Post deleted. The website updates in about a minute.';
+}
+
+// The repository is public, so drafts stay in the owner's Google account.
+// Each value there is limited to 9 KB, so longer drafts are saved in parts.
+function saveDraft(form) {
+  checkOwner_();
+  var text  = JSON.stringify({ title: String(form.title || '').trim() || 'Untitled', content: tidy_(form.content) });
+  var parts = Utilities.base64Encode(text, Utilities.Charset.UTF_8).match(/.{1,8000}/g);
+  var id    = Date.now();
+  var saved = {};
+  parts.forEach(function (part, i) { saved['draft-' + id + '-' + i] = part; });
+  PropertiesService.getUserProperties().setProperties(saved);
+  // The old copy goes last, so a failed save never loses a draft.
+  if (form.draft) deleteDraft_(form.draft);
+  return 'Draft saved. Only you can see it.';
 }
 
 // Adds a photo, or changes the one that uses form.path as its image.
@@ -94,23 +135,38 @@ function savePhoto(form) {
   }
 
   if (file) {
-    var ext = file.getName().split('.').pop().toLowerCase();
-    if (['jpg', 'jpeg', 'png', 'webp', 'gif'].indexOf(ext) === -1) throw new Error('Use a JPG, PNG, WebP or GIF image.');
-    // The time keeps the name unique, so browsers never show an old copy after a replacement.
-    var path = IMAGES + '/' + slug_(form) + '-' + Date.now().toString(36) + '.' + ext;
-    added.push({ path: path, contents: Utilities.base64Encode(file.getBytes()) });
-    if (photo.image && photo.image.indexOf('/' + IMAGES + '/') === 0) deleted.push({ path: photo.image.slice(1) });
-    photo.image = '/' + path;
+    var image = imageFile_(PHOTOS + '/' + form.date, form.title, file);
+    added.push(image);
+    deleted = photoFile_(photo);
+    photo.image = '/' + image.path;
   }
 
   photo.title   = form.title;
   photo.date    = form.date;
-  photo.caption = form.caption.replace(/\r\n/g, '\n').trim();
+  photo.caption = tidy_(form.caption);
   photo.tags    = form.tags.split(',').map(function (tag) { return tag.trim(); }).filter(Boolean);
-  added.push(textFile_(GALLERY, JSON.stringify(site.photos, null, 2) + '\n'));
+  added.push(photoList_(site));
 
   commit_(site, (form.path ? 'Edit photo: ' : 'Add photo: ') + form.title, added, deleted);
   return 'Photo saved. The website updates in about a minute.';
+}
+
+function removePhoto(form) {
+  checkOwner_();
+  var site  = read_();
+  var photo = find_(site.photos, 'image', form.path);
+  if (!photo || site.gallerySha !== form.sha) throw new Error(CHANGED);
+  site.photos.splice(site.photos.indexOf(photo), 1);
+  commit_(site, 'Delete photo: ' + photo.title, [photoList_(site)], photoFile_(photo));
+  return 'Photo deleted. The website updates in about a minute.';
+}
+
+// Uploads an image for a post or the homepage and returns its address.
+function uploadImage(form) {
+  checkOwner_();
+  var image = imageFile_(UPLOADS + '/' + new Date().toISOString().slice(0, 10), form.description, form.image);
+  commit_(read_(), 'Add image: ' + form.description, [image]);
+  return '/' + image.path;
 }
 
 /* Functions ending with "_" cannot be called from the page. */
@@ -129,9 +185,12 @@ function checkTitleAndDate_(form) {
   if (!form.title || !/^\d{4}-\d{2}-\d{2}$/.test(form.date)) throw new Error('Title and date are required.');
 }
 
-function slug_(form) {
-  var name = form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return form.date + '-' + (name || Date.now());
+function slug_(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || String(Date.now());
+}
+
+function tidy_(text) {
+  return String(text || '').replace(/\r\n/g, '\n').trim();
 }
 
 function find_(list, key, value) {
@@ -140,6 +199,47 @@ function find_(list, key, value) {
 
 function textFile_(path, text) {
   return { path: path, contents: Utilities.base64Encode(text, Utilities.Charset.UTF_8) };
+}
+
+function imageFile_(start, name, file) {
+  var ext = file.getName().split('.').pop().toLowerCase();
+  if (['jpg', 'jpeg', 'png', 'webp', 'gif'].indexOf(ext) === -1) throw new Error('Use a JPG, PNG, WebP or GIF image.');
+  // The time keeps the name unique, so browsers never show an old copy after a replacement.
+  return {
+    path: start + '-' + slug_(name) + '-' + Date.now().toString(36) + '.' + ext,
+    contents: Utilities.base64Encode(file.getBytes())
+  };
+}
+
+function photoList_(site) {
+  return textFile_(GALLERY, JSON.stringify(site.photos, null, 2) + '\n');
+}
+
+// The image of a photo as a list of files to delete, empty when it has none here.
+function photoFile_(photo) {
+  return photo.image && photo.image.indexOf('/' + PHOTOS + '/') === 0 ? [{ path: photo.image.slice(1) }] : [];
+}
+
+function drafts_() {
+  var saved  = PropertiesService.getUserProperties().getProperties();
+  var drafts = [];
+  Object.keys(saved).forEach(function (key) {
+    var match = key.match(/^draft-(\d+)-0$/);
+    if (!match) return;
+    var text = '';
+    for (var i = 0; saved['draft-' + match[1] + '-' + i]; i++) text += saved['draft-' + match[1] + '-' + i];
+    var draft = JSON.parse(Utilities.newBlob(Utilities.base64Decode(text)).getDataAsString());
+    draft.draft = match[1];
+    drafts.push(draft);
+  });
+  return drafts.sort(function (a, b) { return b.draft - a.draft; });
+}
+
+function deleteDraft_(id) {
+  var store = PropertiesService.getUserProperties();
+  store.getKeys().forEach(function (key) {
+    if (key.indexOf('draft-' + id + '-') === 0) store.deleteProperty(key);
+  });
 }
 
 // Changes one line at the top of a post and keeps the others.
@@ -169,12 +269,13 @@ function parsePost_(entry) {
   };
 }
 
-// Reads all posts and the photo list in one request.
+// Reads the homepage, all posts and the photo list in one request.
 function read_() {
   var repo = graphql_(
-    'query($owner: String!, $name: String!, $branch: String!, $posts: String!, $gallery: String!) {' +
+    'query($owner: String!, $name: String!, $branch: String!, $home: String!, $posts: String!, $gallery: String!) {' +
     '  repository(owner: $owner, name: $name) {' +
     '    ref(qualifiedName: $branch) { target { oid } }' +
+    '    home: object(expression: $home) { ... on Blob { oid text } }' +
     '    posts: object(expression: $posts) { ... on Tree { entries { name oid object { ... on Blob { text } } } } }' +
     '    gallery: object(expression: $gallery) { ... on Blob { oid text } }' +
     '  }' +
@@ -183,6 +284,7 @@ function read_() {
       owner: OWNER,
       name: REPO,
       branch: 'refs/heads/' + BRANCH,
+      home: BRANCH + ':' + HOME,
       posts: BRANCH + ':' + POSTS,
       gallery: BRANCH + ':' + GALLERY
     }
@@ -190,6 +292,7 @@ function read_() {
 
   return {
     head: repo.ref.target.oid,
+    home: { content: repo.home.text.replace(/\r\n/g, '\n'), sha: repo.home.oid },
     posts: (repo.posts ? repo.posts.entries : [])
       .filter(function (entry) { return /\.(md|markdown)$/.test(entry.name); })
       .map(parsePost_)

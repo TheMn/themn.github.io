@@ -28,6 +28,7 @@
       button:hover { background: var(--surface); }
       button.primary { font-weight: 600; color: #fff; background: var(--accent); border-color: var(--accent); }
       button.primary:hover { background: var(--accent-dark); }
+      button.remove { margin-inline-start: auto; color: var(--error); }
       button:disabled { opacity: 0.6; cursor: default; }
 
       .tabs { display: flex; gap: 0.5rem; margin: 1.25rem 0 1.5rem; border-bottom: 1px solid var(--border); }
@@ -57,12 +58,12 @@
       .toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; background: var(--surface); border-bottom: 1px solid var(--border); border-radius: 6px 6px 0 0; }
       .toolbar button { min-width: 44px; padding: 0 0.7rem; background: none; border-color: transparent; }
       .toolbar button:hover { background: #fff; border-color: var(--border); }
-      .toolbar #toggle-preview { margin-inline-start: auto; color: var(--accent); }
+      .toolbar .toggle-preview { margin-inline-start: auto; color: var(--accent); }
       .editor textarea { min-height: 380px; border: 0; border-radius: 0 0 6px 6px; line-height: 1.7; }
-      #preview { min-height: 380px; padding: 1rem 1.25rem; line-height: 1.75; overflow-wrap: break-word; }
-      #preview img { max-width: 100%; }
-      #preview blockquote { margin-inline: 0; padding-inline-start: 1.25rem; border-inline-start: 1px solid var(--border); font-style: italic; }
-      #preview pre { padding: 0.75rem 1rem; overflow-x: auto; background: var(--surface); }
+      .preview { min-height: 380px; padding: 1rem 1.25rem; line-height: 1.75; overflow-wrap: break-word; }
+      .preview img { max-width: 100%; }
+      .preview blockquote { margin-inline: 0; padding-inline-start: 1.25rem; border-inline-start: 1px solid var(--border); font-style: italic; }
+      .preview pre { padding: 0.75rem 1rem; overflow-x: auto; background: var(--surface); }
 
       #photo-preview { display: block; max-width: 100%; max-height: 300px; margin-bottom: 0.75rem; border-radius: 6px; }
 
@@ -82,6 +83,7 @@
       <div class="tabs" role="tablist">
         <button type="button" role="tab" id="tab-posts" aria-controls="posts" aria-selected="true">Blog posts</button>
         <button type="button" role="tab" id="tab-photos" aria-controls="photos" aria-selected="false" tabindex="-1">Photos</button>
+        <button type="button" role="tab" id="tab-home" aria-controls="home" aria-selected="false" tabindex="-1">Homepage</button>
       </div>
 
       <div id="message" role="status" hidden></div>
@@ -98,6 +100,7 @@
           <h2></h2>
           <input type="hidden" name="path">
           <input type="hidden" name="sha">
+          <input type="hidden" name="draft">
           <label for="post-title">Title</label>
           <input id="post-title" name="title" required>
           <label for="post-date">Date</label>
@@ -105,21 +108,13 @@
           <p class="hint" id="post-date-hint">Changing the date also changes the address of the post, so its old links and comments get lost.</p>
           <label for="post-content">Content</label>
           <div class="editor">
-            <div class="toolbar">
-              <button type="button" data-wrap="**" title="Bold (Ctrl+B)"><b>B</b></button>
-              <button type="button" data-wrap="_" title="Italic (Ctrl+I)"><i>I</i></button>
-              <button type="button" data-link title="Link (Ctrl+K)">Link</button>
-              <button type="button" data-line="## " title="Heading">Heading</button>
-              <button type="button" data-line="- " title="List">List</button>
-              <button type="button" data-line="> " title="Quote">Quote</button>
-              <button type="button" id="toggle-preview" aria-pressed="false">Preview</button>
-            </div>
             <textarea id="post-content" name="content" required></textarea>
-            <div id="preview" hidden></div>
           </div>
           <div class="actions">
             <button class="primary save"></button>
+            <button type="button" class="draft">Save draft</button>
             <button type="button" class="cancel">Cancel</button>
+            <button type="button" class="remove">Delete</button>
           </div>
         </form>
       </section>
@@ -150,10 +145,40 @@
           <div class="actions">
             <button class="primary save"></button>
             <button type="button" class="cancel">Cancel</button>
+            <button type="button" class="remove">Delete</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="home" role="tabpanel" aria-labelledby="tab-home" hidden>
+        <form>
+          <h2>Homepage</h2>
+          <input type="hidden" name="sha">
+          <label for="home-content">Content</label>
+          <div class="editor">
+            <textarea id="home-content" name="content" required></textarea>
+          </div>
+          <p class="hint">Keep the parts like &lt;i class="..."&gt;&lt;/i&gt;, they draw the icons. The preview leaves the icons out.</p>
+          <div class="actions">
+            <button class="primary save">Save changes</button>
+            <button type="button" class="cancel">Undo all changes</button>
           </div>
         </form>
       </section>
     </main>
+
+    <template id="toolbar">
+      <div class="toolbar">
+        <button type="button" data-wrap="**" title="Bold (Ctrl+B)"><b>B</b></button>
+        <button type="button" data-wrap="_" title="Italic (Ctrl+I)"><i>I</i></button>
+        <button type="button" data-dialog="link" title="Link (Ctrl+K)">Link</button>
+        <button type="button" data-dialog="image" title="Image">Image</button>
+        <button type="button" data-line="## " title="Heading">Heading</button>
+        <button type="button" data-line="- " title="List">List</button>
+        <button type="button" data-line="> " title="Quote">Quote</button>
+        <button type="button" class="toggle-preview" aria-pressed="false">Preview</button>
+      </div>
+    </template>
 
     <dialog id="link-dialog" aria-labelledby="link-heading">
       <form method="dialog">
@@ -163,15 +188,29 @@
         <label for="link-url">Address</label>
         <input id="link-url" placeholder="https://" required>
         <div class="actions">
-          <button type="button" id="link-cancel">Cancel</button>
+          <button type="button" class="cancel">Cancel</button>
           <button class="primary">Add link</button>
         </div>
       </form>
     </dialog>
 
+    <dialog id="image-dialog" aria-labelledby="image-heading">
+      <form method="dialog">
+        <h2 id="image-heading">Add an image</h2>
+        <label for="image-file">Image</label>
+        <input id="image-file" type="file" name="image" accept=".jpg,.jpeg,.png,.webp,.gif" required>
+        <label for="image-description">Description</label>
+        <input id="image-description" name="description" required>
+        <p class="hint">The image is public on GitHub as soon as you add it, even in a draft.</p>
+        <div class="actions">
+          <button type="button" class="cancel">Cancel</button>
+          <button class="primary save">Add image</button>
+        </div>
+      </form>
+    </dialog>
+
     <script>
-      var site  = { posts: [], photos: [] };
-      var dirty = false;
+      var site = {};
 
       function $(selector, parent) { return (parent || document).querySelector(selector); }
 
@@ -195,11 +234,30 @@
         $('#message').scrollIntoView({ block: 'nearest' });
       }
 
-      function mayLeave() { return !dirty || confirm('Leave without saving your changes?'); }
-      window.addEventListener('beforeunload', function (e) { if (dirty) e.preventDefault(); });
+      // A form is dirty while it has changes that are not saved.
+      function dirty(form, value) { form.classList.toggle('dirty', value); }
+      function mayLeave(form) { return !form.matches('.dirty') || confirm('Leave without saving your changes?'); }
+      window.addEventListener('beforeunload', function (e) { if ($('form.dirty')) e.preventDefault(); });
+      document.querySelectorAll('main form').forEach(function (form) {
+        form.addEventListener('input', function () { dirty(form, true); });
+      });
+
+      // Sends a form to the server, then loads the new content.
+      function send(form, action, done) {
+        var buttons = form.querySelectorAll('.actions button');
+        buttons.forEach(function (button) { button.disabled = true; });
+        say('Saving...', 'busy');
+        server(action, form).then(function (message) {
+          dirty(form, false);
+          if (done) done();
+          return refresh().then(function () { say(message); });
+        }).catch(fail).finally(function () {
+          buttons.forEach(function (button) { button.disabled = false; });
+        });
+      }
 
       /* Tabs */
-      var tabs = [$('#tab-posts'), $('#tab-photos')];
+      var tabs = [$('#tab-posts'), $('#tab-photos'), $('#tab-home')];
       function openTab(tab) {
         tabs.forEach(function (other) {
           var active = other === tab;
@@ -212,12 +270,13 @@
         tab.addEventListener('click', function () { openTab(tab); });
         tab.addEventListener('keydown', function (e) {
           if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-          openTab(tabs[1 - i]);
-          tabs[1 - i].focus();
+          var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+          openTab(next);
+          next.focus();
         });
       });
 
-      /* Lists: each tab shows either its list or its form */
+      /* Posts and photos: each tab shows either its list or its form */
       function setUp(options) {
         var panel    = $(options.panel);
         var overview = $('.overview', panel);
@@ -227,24 +286,25 @@
         function close() {
           form.hidden = true;
           overview.hidden = false;
-          dirty = false;
+          dirty(form, false);
         }
 
         function open(item) {
-          if (!mayLeave()) return;
+          var published = item && !item.draft;
           say('');
           form.reset();
-          form.elements.path.value = item ? item[options.key] : '';
-          form.elements.sha.value  = item ? item.sha || site.gallerySha : '';
+          form.elements.path.value  = published ? item[options.key] : '';
+          form.elements.sha.value   = published ? item.sha || site.gallerySha : '';
           form.elements.title.value = item ? item.title : '';
-          if (item) form.elements.date.value = item.date;
+          if (published) form.elements.date.value = item.date;
           else form.elements.date.valueAsDate = new Date();
-          $('h2', form).textContent = (item ? 'Edit ' : 'New ') + options.name;
-          save.textContent = item ? 'Save changes' : 'Publish ' + options.name;
-          options.fill(form, item);
+          $('h2', form).textContent = (item ? 'Edit ' : 'New ') + (item && item.draft ? 'draft' : options.name);
+          save.textContent = published ? 'Save changes' : 'Publish ' + options.name;
+          $('.remove', form).hidden = !item;
+          options.fill(form, item, published);
           overview.hidden = true;
           form.hidden = false;
-          dirty = false;
+          dirty(form, false);
           window.scrollTo(0, 0);
           form.elements.title.focus();
         }
@@ -266,7 +326,7 @@
             var title = document.createElement('strong');
             var date  = document.createElement('small');
             title.textContent = item.title;
-            date.textContent  = item.date;
+            date.textContent  = item.draft ? 'Draft, only you can see it' : item.date;
             text.append(title, date);
             button.appendChild(text);
             button.addEventListener('click', function () { open(item); });
@@ -283,31 +343,35 @@
         }
 
         $('.new', panel).addEventListener('click', function () { open(null); });
-        $('.cancel', form).addEventListener('click', function () { if (mayLeave()) { say(''); close(); } });
-        form.addEventListener('input', function () { dirty = true; });
+        $('.cancel', form).addEventListener('click', function () {
+          if (!mayLeave(form)) return;
+          say('');
+          close();
+        });
+        $('.remove', form).addEventListener('click', function () {
+          if (confirm('Delete "' + form.elements.title.value + '"?')) send(form, options.remove, close);
+        });
         form.addEventListener('submit', function (e) {
           e.preventDefault();
-          save.disabled = true;
-          say('Saving...', 'busy');
-          server(options.save, form).then(function (message) {
-            close();
-            return refresh().then(function () { say(message); });
-          }).catch(fail).finally(function () { save.disabled = false; });
+          send(form, options.save, close);
         });
+        if (options.draft) $('.draft', form).addEventListener('click', function () { send(form, options.draft, close); });
         return render;
       }
 
       var renderPosts = setUp({
-        panel: '#posts', name: 'post', key: 'path', save: 'savePost',
-        fill: function (form, post) {
+        panel: '#posts', name: 'post', key: 'path', save: 'savePost', draft: 'saveDraft', remove: 'removePost',
+        fill: function (form, post, published) {
           form.elements.content.value = post ? post.content : '';
-          $('#post-date-hint').hidden = !post;
-          showPreview(false);
+          form.elements.draft.value   = post && post.draft || '';
+          $('.draft', form).hidden    = published;
+          $('#post-date-hint').hidden = !published;
+          showPreview(form.elements.content, false);
         }
       });
 
       var renderPhotos = setUp({
-        panel: '#photos', name: 'photo', key: 'image', save: 'savePhoto',
+        panel: '#photos', name: 'photo', key: 'image', save: 'savePhoto', remove: 'removePhoto',
         fill: function (form, photo) {
           form.elements.caption.value = photo ? photo.caption || '' : '';
           form.elements.tags.value    = photo ? (photo.tags || []).join(', ') : '';
@@ -317,23 +381,37 @@
         }
       });
 
+      /* Homepage */
+      var homeForm = $('#home form');
+      function fillHome() {
+        homeForm.elements.content.value = site.home.content;
+        homeForm.elements.sha.value     = site.home.sha;
+        dirty(homeForm, false);
+      }
+      homeForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        send(homeForm, 'saveHome');
+      });
+      $('.cancel', homeForm).addEventListener('click', function () { if (mayLeave(homeForm)) fillHome(); });
+
       function refresh() {
         return server('load').then(function (data) {
           site = data;
-          renderPosts(site.posts);
+          renderPosts(site.drafts.concat(site.posts));
           renderPhotos(site.photos);
+          if (!homeForm.matches('.dirty')) fillHome();
         });
       }
 
       /* Markdown editor */
-      var editor = $('#post-content');
+      var editor; // the text box in use
 
       // Goes through the browser's own typing command, so Ctrl+Z keeps working.
       function replaceSelection(text) {
         editor.focus();
         if (!document.execCommand('insertText', false, text)) {
           editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end');
-          dirty = true;
+          dirty(editor.form, true);
         }
       }
 
@@ -365,60 +443,101 @@
         return '[' + text + '](' + url.replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29') + ')';
       }
 
-      var linkDialog = $('#link-dialog');
-      function askLink() {
-        $('#link-text').value = selected();
-        $('#link-url').value  = '';
-        linkDialog.showModal();
-        $(selected() ? '#link-url' : '#link-text').focus();
+      function openDialog(name) {
+        var dialog = $('#' + name + '-dialog');
+        $('form', dialog).reset();
+        if (name === 'link') $('#link-text').value = selected();
+        dialog.showModal();
+        $(name === 'link' && selected() ? '#link-url' : 'input', dialog).focus();
       }
-      $('#link-cancel').addEventListener('click', function () { linkDialog.close(); });
-      $('form', linkDialog).addEventListener('submit', function (e) {
+      document.querySelectorAll('dialog').forEach(function (dialog) {
+        $('.cancel', dialog).addEventListener('click', function () { dialog.close(); });
+      });
+
+      $('#link-dialog form').addEventListener('submit', function (e) {
         e.preventDefault();
         var url = $('#link-url').value.trim();
         if (/^[\w-]+(\.[\w-]+)+([\/?#]|$)/.test(url)) url = 'https://' + url;
-        linkDialog.close();
+        $('#link-dialog').close();
         replaceSelection(link($('#link-text').value, url));
       });
 
-      $('.toolbar').addEventListener('click', function (e) {
-        var button = e.target.closest('button');
-        if (!button || button.id === 'toggle-preview') return;
-        showPreview(false);
-        if (button.dataset.wrap) wrap(button.dataset.wrap);
-        else if (button.dataset.line) prefixLines(button.dataset.line);
-        else askLink();
-      });
-      editor.addEventListener('keydown', function (e) {
-        if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-        var action = { b: function () { wrap('**'); }, i: function () { wrap('_'); }, k: askLink }[e.key.toLowerCase()];
-        if (action) { e.preventDefault(); action(); }
-      });
-      // Pasting an address over selected text turns the text into a link.
-      editor.addEventListener('paste', function (e) {
-        var url = e.clipboardData.getData('text/plain').trim();
-        if (!selected() || !/^https?:\/\/\S+$/.test(url)) return;
+      $('#image-dialog form').addEventListener('submit', function (e) {
         e.preventDefault();
-        replaceSelection(link(selected(), url));
+        var dialog = $('#image-dialog');
+        var save   = $('.save', dialog);
+        save.disabled = true;
+        save.textContent = 'Uploading...';
+        server('uploadImage', e.target).then(function (path) {
+          if (!dialog.open) return;
+          dialog.close();
+          replaceSelection('!' + link($('#image-description').value.replace(/[\[\]]/g, ''), path));
+        }).catch(function (err) {
+          dialog.close();
+          fail(err);
+        }).finally(function () {
+          save.disabled = false;
+          save.textContent = 'Add image';
+        });
       });
 
-      function showPreview(on) {
-        $('#preview').hidden = !on;
-        editor.hidden = on;
-        $('#toggle-preview').textContent = on ? 'Back to editing' : 'Preview';
-        $('#toggle-preview').setAttribute('aria-pressed', on);
-      }
-      $('#toggle-preview').addEventListener('click', function () {
-        if (editor.hidden) return showPreview(false);
-        var box = $('#preview');
-        box.textContent = 'Loading preview...';
-        showPreview(true);
-        // GitHub renders the Markdown and removes anything unsafe from it.
-        server('preview', editor.value).then(function (html) {
-          box.innerHTML = html;
-          box.querySelectorAll('a').forEach(function (a) { a.target = '_blank'; });
-        }).catch(function (err) { showPreview(false); fail(err); });
+      document.querySelectorAll('.editor').forEach(function (box) {
+        var area    = $('textarea', box);
+        var preview = document.createElement('div');
+        preview.className = 'preview';
+        preview.hidden = true;
+        box.prepend($('#toolbar').content.cloneNode(true));
+        box.append(preview);
+
+        $('.toolbar', box).addEventListener('click', function (e) {
+          var button = e.target.closest('button');
+          if (!button) return;
+          if (button.matches('.toggle-preview')) return area.hidden ? showPreview(area, false) : loadPreview(area);
+          editor = area;
+          showPreview(area, false);
+          if (button.dataset.wrap) wrap(button.dataset.wrap);
+          else if (button.dataset.line) prefixLines(button.dataset.line);
+          else openDialog(button.dataset.dialog);
+        });
+        area.addEventListener('focus', function () { editor = area; });
+        area.addEventListener('keydown', function (e) {
+          if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+          var action = {
+            b: function () { wrap('**'); },
+            i: function () { wrap('_'); },
+            k: function () { openDialog('link'); }
+          }[e.key.toLowerCase()];
+          if (action) { e.preventDefault(); action(); }
+        });
+        // Pasting an address over selected text turns the text into a link.
+        area.addEventListener('paste', function (e) {
+          var url = e.clipboardData.getData('text/plain').trim();
+          if (!selected() || !/^https?:\/\/\S+$/.test(url)) return;
+          e.preventDefault();
+          replaceSelection(link(selected(), url));
+        });
       });
+
+      function showPreview(area, on) {
+        var toggle = $('.toggle-preview', area.parentNode);
+        $('.preview', area.parentNode).hidden = !on;
+        area.hidden = on;
+        toggle.textContent = on ? 'Back to editing' : 'Preview';
+        toggle.setAttribute('aria-pressed', on);
+      }
+
+      function loadPreview(area) {
+        var box = $('.preview', area.parentNode);
+        box.textContent = 'Loading preview...';
+        showPreview(area, true);
+        // GitHub renders the Markdown and removes anything unsafe from it.
+        server('preview', area.value).then(function (html) {
+          var page = new DOMParser().parseFromString(html, 'text/html');
+          page.querySelectorAll('img[src^="/"]').forEach(function (img) { img.src = site.imageBase + img.getAttribute('src'); });
+          page.querySelectorAll('a').forEach(function (a) { a.target = '_blank'; });
+          box.replaceChildren.apply(box, page.body.childNodes);
+        }).catch(function (err) { showPreview(area, false); fail(err); });
+      }
 
       /* Photos */
       function showImage(src) {
@@ -426,15 +545,14 @@
         $('#photo-preview').hidden = !src;
       }
 
-      // Shrinks big photos before the upload so the gallery stays fast.
+      // Shrinks big photos before the upload so the website stays fast.
       // This also drops hidden details such as the GPS location.
       var MAX_SIDE = 1600;
-      var photoInput = $('#photo-image');
-      photoInput.addEventListener('change', function () {
-        var file = photoInput.files[0];
+      function shrink(input, show) {
+        var file = input.files[0];
         if (!file) return;
-        if (file.type === 'image/gif') return showImage(URL.createObjectURL(file));
-        var save = $('.save', photoInput.form);
+        if (file.type === 'image/gif') return show(URL.createObjectURL(file));
+        var save = $('.save', input.form);
         save.disabled = true;
         createImageBitmap(file).then(function (image) {
           var scale  = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
@@ -446,13 +564,15 @@
         }).then(function (blob) {
           var files = new DataTransfer();
           files.items.add(new File([blob], file.name, { type: blob.type }));
-          photoInput.files = files.files;
-          showImage(URL.createObjectURL(blob));
+          input.files = files.files;
+          show(URL.createObjectURL(blob));
         }).catch(function () {
-          photoInput.value = '';
-          fail(new Error('This image could not be read. Try another file.'));
+          input.value = '';
+          alert('This image could not be read. Try another file.');
         }).finally(function () { save.disabled = false; });
-      });
+      }
+      $('#photo-image').addEventListener('change', function (e) { shrink(e.target, showImage); });
+      $('#image-file').addEventListener('change', function (e) { shrink(e.target, function () {}); });
 
       say('Loading...', 'busy');
       refresh().then(function () { say(''); }).catch(fail);
