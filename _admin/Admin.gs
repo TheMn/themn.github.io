@@ -14,6 +14,13 @@
  *      "Execute as: Me" and "Who has access: Only myself".
  *      The contact form keeps its own deployment.
  *   5. Bookmark the new web app URL.
+ *
+ * Setup of the Analysis tab:
+ *   1. Create an account on https://www.goatcounter.com and enter its name in the
+ *      Settings tab. The website counts visits from then on.
+ *   2. On GoatCounter, open the API page from the user menu and create a token with
+ *      only the "Read statistics" permission.
+ *   3. Project Settings > Script Properties: add GOATCOUNTER_TOKEN with the token.
  */
 var OWNER  = 'TheMn';
 var REPO   = 'themn.github.io';
@@ -28,6 +35,9 @@ var POSTS    = '_posts';
 var GALLERY  = '_data/gallery.json';
 var PHOTOS   = 'assets/images/gallery';
 var UPLOADS  = 'assets/images/uploads';
+
+// The Analysis tab compares this many days with the same number before them.
+var DAYS = 30;
 
 function doGet() {
   checkOwner_();
@@ -47,6 +57,7 @@ function load() {
       title: getField_(site.config, 'title'),
       description: getField_(site.config, 'description'),
       unsplash: getField_(site.config, 'unsplash_username'),
+      goatcounter: getField_(site.config, 'goatcounter_code'),
       contact: site.contact,
       sha: site.settingsSha,
       portrait: 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + site.head + '/' + PORTRAIT
@@ -58,6 +69,54 @@ function load() {
     photos: site.photos,
     gallerySha: site.gallerySha,
     imageBase: 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH
+  };
+}
+
+// The numbers of the Analysis tab, or what is still missing to show them.
+function loadAnalysis() {
+  checkOwner_();
+  var code = getField_(read_().config, 'goatcounter_code');
+  if (!code) return { missing: 'Enter your GoatCounter account name in the Settings tab to start counting visits.' };
+  if (!PropertiesService.getScriptProperties().getProperty('GOATCOUNTER_TOKEN')) {
+    return { missing: 'Add your GoatCounter token as GOATCOUNTER_TOKEN in the Script Properties to see the numbers here.' };
+  }
+
+  var today = Date.parse(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'));
+  function day(offset) { return new Date(today + offset * 86400000).toISOString().slice(0, 10); }
+  var days = [];
+  for (var i = 1 - 2 * DAYS; i <= 0; i++) days.push(day(i));
+
+  // GoatCounter works in UTC and cuts days off at the edges, so ask for a bit more.
+  var hits = goatcounter_(code, 'hits', { start: day(-2 * DAYS - 1), end: day(2), limit: 100 }).hits || [];
+
+  // Adds up the visits of some pages or events, as one number per day.
+  function daily(test) {
+    var byDay = {};
+    hits.filter(test).forEach(function (hit) {
+      (hit.stats || []).forEach(function (stat) { byDay[stat.day] = (byDay[stat.day] || 0) + stat.daily; });
+    });
+    return days.map(function (day) { return byDay[day] || 0; });
+  }
+  function compare(numbers) {
+    function sum(list) { return list.reduce(function (a, b) { return a + b; }, 0); }
+    return { now: sum(numbers.slice(DAYS)), before: sum(numbers.slice(0, DAYS)) };
+  }
+  function event(name) { return compare(daily(function (hit) { return hit.event && hit.path === name; })); }
+
+  var pages  = hits.filter(function (hit) { return !hit.event; });
+  var visits = daily(function (hit) { return !hit.event; });
+  return {
+    downloads: event('cv-download'),
+    messages: event('contact-message'),
+    visits: compare(visits),
+    chart: visits.slice(DAYS).map(function (count, i) { return { day: days[DAYS + i], count: count }; }),
+    sources: pages.length ? sources_(goatcounter_(code, 'toprefs', {
+      start: day(1 - DAYS),
+      end: day(2),
+      limit: 100,
+      // Without this, downloads and messages would count as visits too.
+      include_paths: pages.map(function (hit) { return hit.path_id; }).join(',')
+    }).stats || []) : []
   };
 }
 
@@ -83,6 +142,7 @@ function saveSettings(form) {
   config = setField_(config, 'title', JSON.stringify(form.title.trim()));
   config = setField_(config, 'description', JSON.stringify(form.description.trim()));
   config = setField_(config, 'unsplash_username', JSON.stringify(form.unsplash.trim().replace(/^@/, '')));
+  config = setField_(config, 'goatcounter_code', JSON.stringify(accountName_(form.goatcounter)));
   var files = [textFile_(CONFIG, config), textFile_(CONTACT, tidy_(form.contact) + '\n')];
 
   // The CV and the portrait keep their names, so links to them stay the same.
@@ -218,6 +278,31 @@ function checkOwner_() {
 function checkTitleAndDate_(form) {
   form.title = String(form.title || '').replace(/\s+/g, ' ').trim();
   if (!form.title || !/^\d{4}-\d{2}-\d{2}$/.test(form.date)) throw new Error('Title and date are required.');
+}
+
+// Takes the name of a GoatCounter account or its full address.
+function accountName_(text) {
+  var name = String(text || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '');
+  if (!/^[a-z0-9-]*$/.test(name)) throw new Error('The GoatCounter account name can only have letters, numbers and dashes.');
+  return name;
+}
+
+// Puts the addresses visitors came from together by website, most visits first.
+function sources_(refs) {
+  var counts = {};
+  refs.forEach(function (ref) {
+    var site = ref.name.replace(/^https?:\/\//, '').split('/')[0].replace(/^www\./, '');
+    if (site === REPO) return; // from one page of the website to another
+    if (!site) site = 'Direct or unknown';
+    else if (/(^|\.)(linkedin\.com|lnkd\.in)$|^com\.linkedin\./.test(site)) site = 'LinkedIn';
+    else if (/(^|\.)github\.com$/.test(site)) site = 'GitHub';
+    else if (/^google\./.test(site)) site = 'Google';
+    counts[site] = (counts[site] || 0) + ref.count;
+  });
+  return Object.keys(counts)
+    .map(function (site) { return { name: site, count: counts[site] }; })
+    .sort(function (a, b) { return b.count - a.count; })
+    .slice(0, 8);
 }
 
 function slug_(text) {
@@ -382,4 +467,19 @@ function github_(path, payload) {
   var text = response.getContentText();
   if (response.getResponseCode() >= 300) throw new Error('GitHub: ' + (JSON.parse(text).message || response.getResponseCode()));
   return text;
+}
+
+function goatcounter_(code, page, query) {
+  var params = Object.keys(query).map(function (key) { return key + '=' + encodeURIComponent(query[key]); }).join('&');
+  var response = UrlFetchApp.fetch('https://' + code + '.goatcounter.com/api/v0/stats/' + page + '?' + params, {
+    contentType: 'application/json',
+    headers: {
+      Authorization: 'Bearer ' + PropertiesService.getScriptProperties().getProperty('GOATCOUNTER_TOKEN')
+    },
+    muteHttpExceptions: true
+  });
+  var status = response.getResponseCode();
+  if (status === 401 || status === 403) throw new Error('GoatCounter did not accept the token. Check GOATCOUNTER_TOKEN and its "Read statistics" permission.');
+  if (status >= 300) throw new Error('GoatCounter did not send the numbers (error ' + status + '). Check the account name in Settings, or try again later.');
+  return JSON.parse(response.getContentText());
 }

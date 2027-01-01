@@ -52,5 +52,10 @@
         });
       })();
     </script>
+    {% if site.goatcounter_code and site.goatcounter_code != "" %}
+    <script data-goatcounter="https://{{ site.goatcounter_code }}.goatcounter.com/count"
+            data-goatcounter-settings='{"path": "{{ page.url }}"}'
+            async src="https://gc.zgo.at/count.js"></script>
+    {% endif %}
   </body>
 </html>

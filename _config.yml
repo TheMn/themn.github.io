@@ -21,6 +21,9 @@ contact_script_url: "CONTACT_SCRIPT_URL"
 
 # Non-secret config
 unsplash_username: "themn"
+# Account name on goatcounter.com, which counts the visits without cookies.
+# Leave it empty to turn the counting off.
+goatcounter_code: ""
 # Giscus (blog comments) setup:
 #   1. Enable Discussions on the repository and install https://github.com/apps/giscus
 #   2. Enter the repository at https://giscus.app and pick a discussion category
