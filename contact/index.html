@@ -81,6 +81,13 @@ permalink: /contact/
     return ok ? { name: name, email: email, subject: subject, message: message } : null;
   }
 
+  // Counting is optional, so a problem here never looks like a failed message.
+  function countMessage() {
+    try {
+      window.goatcounter.count({ path: 'contact-message', title: 'Contact message', event: true });
+    } catch (e) {}
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     status.className = 'form-status';
@@ -109,6 +116,7 @@ permalink: /contact/
           form.reset();
           status.className = 'form-status success';
           status.textContent = 'Message sent! I\'ll reply to ' + data.email + ' soon.';
+          countMessage();
         } else {
           throw new Error('Unexpected response');
         }
