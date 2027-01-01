@@ -20,6 +20,7 @@
         <p>{{ page.sidebar_description | default: site.description | default: site.github.project_tagline }}</p>
       </header>
       <main>
+      {% if page.url == '/' %}<h1 class="visually-hidden">{{ site.title | escape }}, {{ site.description | escape }}</h1>{% endif %}
 
       {{ content }}
 

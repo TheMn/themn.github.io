@@ -1,87 +1,634 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <style>
-      body { max-width: 560px; margin: 0 auto; padding: 1rem; font: 15px/1.5 sans-serif; color: #444; }
-      form { margin-bottom: 2.5rem; }
-      label { display: block; margin-bottom: 0.8rem; font-weight: 600; }
-      input, textarea { display: block; width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; font-weight: 400; }
-      button { padding: 0.5rem 1.2rem; font: inherit; color: #fff; background: #267CB9; border: 0; border-radius: 4px; cursor: pointer; }
-      button:disabled { background: #aaa; }
+      :root {
+        --accent: #1f6a9e;
+        --accent-dark: #174f77;
+        --border: #d9dee3;
+        --surface: #f6f8fa;
+        --heading: #222;
+        --text: #555;
+        --error: #b31d28;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body { max-width: 820px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; font: 16px/1.6 "Noto Sans", "Segoe UI", Helvetica, Arial, sans-serif; color: var(--text); }
+      h1, h2 { margin: 0; line-height: 1.3; color: var(--heading); }
+      h1 { font-size: 1.4rem; }
+      h2 { font-size: 1.2rem; }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+      .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+      button { min-height: 44px; padding: 0 1.1rem; font: inherit; color: var(--text); background: #fff; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+      button:hover { background: var(--surface); }
+      button.primary { font-weight: 600; color: #fff; background: var(--accent); border-color: var(--accent); }
+      button.primary:hover { background: var(--accent-dark); }
+      button.remove { margin-inline-start: auto; color: var(--error); }
+      button:disabled { opacity: 0.6; cursor: default; }
+
+      .tabs { display: flex; margin: 1.25rem 0 1.5rem; border-bottom: 1px solid var(--border); }
+      .tabs button { margin-bottom: -1px; padding: 0 0.65rem; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; }
+      .tabs [aria-selected=true] { font-weight: 600; color: var(--accent); border-color: var(--accent); }
+
+      #message { margin-bottom: 1.25rem; padding: 0.75rem 1rem; color: #1a6b2d; background: #e6f4ea; border: 1px solid #a8d5b5; border-radius: 6px; }
+      #message.error { color: var(--error); background: #fdecea; border-color: #f5c6cb; }
+      #message.busy { color: var(--text); background: var(--surface); border-color: var(--border); }
+
+      .list { margin: 1rem 0 0; padding: 0; list-style: none; }
+      .list button { display: flex; align-items: center; gap: 1rem; width: 100%; padding: 0.75rem; text-align: start; border-width: 0 0 1px; border-radius: 0; }
+      .list strong { display: block; color: var(--heading); }
+      .list small { font-size: 0.9rem; }
+      .list img { width: 72px; height: 54px; object-fit: cover; border-radius: 4px; background: var(--surface); }
+      .empty { padding: 2rem; text-align: center; background: var(--surface); border-radius: 6px; }
+
+      label { display: block; margin: 1.1rem 0 0.35rem; font-weight: 600; color: var(--heading); }
+      label span { font-weight: 400; color: var(--text); }
+      input, textarea { display: block; width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; font: inherit; color: #333; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+      input[type=date] { width: auto; }
+      textarea { resize: vertical; }
+      .hint { margin: 0.35rem 0 0; font-size: 0.9rem; }
+      form .actions { margin-top: 1.5rem; }
+
+      .editor { border: 1px solid var(--border); border-radius: 6px; }
+      .toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; background: var(--surface); border-bottom: 1px solid var(--border); border-radius: 6px 6px 0 0; }
+      .toolbar button { min-width: 44px; padding: 0 0.7rem; background: none; border-color: transparent; }
+      .toolbar button:hover { background: #fff; border-color: var(--border); }
+      .toolbar .toggle-preview { margin-inline-start: auto; color: var(--accent); }
+      .editor textarea { min-height: 380px; border: 0; border-radius: 0 0 6px 6px; line-height: 1.7; }
+      .editor.short textarea, .editor.short .preview { min-height: 230px; }
+      .preview { min-height: 380px; padding: 1rem 1.25rem; line-height: 1.75; overflow-wrap: break-word; }
+      .preview img { max-width: 100%; }
+      .preview blockquote { margin-inline: 0; padding-inline-start: 1.25rem; border-inline-start: 1px solid var(--border); font-style: italic; }
+      .preview pre { padding: 0.75rem 1rem; overflow-x: auto; background: var(--surface); }
+
+      #portrait-preview { display: block; width: 120px; margin-bottom: 0.75rem; border-radius: 6px; }
+      #photo-preview { display: block; max-width: 100%; max-height: 300px; margin-bottom: 0.75rem; border-radius: 6px; }
+
+      dialog { width: min(420px, 90vw); padding: 1.25rem; color: inherit; border: 1px solid var(--border); border-radius: 6px; }
+      dialog::backdrop { background: rgba(0,0,0,0.3); }
+      dialog label:first-of-type { margin-top: 0.75rem; }
+      dialog .actions { justify-content: flex-end; }
     </style>
   </head>
   <body>
-    <h2>New blog post</h2>
-    <form data-action="addPost">
-      <label>Title <input name="title" required></label>
-      <label>Date <input type="date" name="date" required></label>
-      <label>Content (Markdown) <textarea name="content" rows="12" required></textarea></label>
-      <button>Publish post</button>
-      <p class="status"></p>
-    </form>
+    <main>
+      <div class="row">
+        <h1>Website admin</h1>
+        <a href="https://themn.github.io" target="_blank" rel="noopener">Open website</a>
+      </div>
 
-    <h2>New gallery photo</h2>
-    <form data-action="addPhoto">
-      <label>Title <input name="title" required></label>
-      <label>Date <input type="date" name="date" required></label>
-      <label>Caption <textarea name="caption" rows="3"></textarea></label>
-      <label>Tags (comma-separated) <input name="tags"></label>
-      <label>Image <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,.gif" required></label>
-      <button>Publish photo</button>
-      <p class="status"></p>
-    </form>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-posts" aria-controls="posts" aria-selected="true">Blog</button>
+        <button type="button" role="tab" id="tab-photos" aria-controls="photos" aria-selected="false" tabindex="-1">Photos</button>
+        <button type="button" role="tab" id="tab-home" aria-controls="home" aria-selected="false" tabindex="-1">Homepage</button>
+        <button type="button" role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" tabindex="-1">Settings</button>
+      </div>
+
+      <div id="message" role="status" hidden></div>
+
+      <section id="posts" role="tabpanel" aria-labelledby="tab-posts">
+        <div class="overview">
+          <div class="row">
+            <h2>Blog posts</h2>
+            <button type="button" class="primary new">New post</button>
+          </div>
+          <ul class="list"></ul>
+        </div>
+        <form hidden>
+          <h2></h2>
+          <input type="hidden" name="path">
+          <input type="hidden" name="sha">
+          <input type="hidden" name="draft">
+          <label for="post-title">Title</label>
+          <input id="post-title" name="title" required>
+          <label for="post-date">Date</label>
+          <input id="post-date" type="date" name="date" required>
+          <p class="hint" id="post-date-hint">Changing the date also changes the address of the post, so its old links and comments get lost.</p>
+          <label for="post-content">Content</label>
+          <div class="editor">
+            <textarea id="post-content" name="content" required></textarea>
+          </div>
+          <div class="actions">
+            <button class="primary save"></button>
+            <button type="button" class="draft">Save draft</button>
+            <button type="button" class="cancel">Cancel</button>
+            <button type="button" class="remove">Delete</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="photos" role="tabpanel" aria-labelledby="tab-photos" hidden>
+        <div class="overview">
+          <div class="row">
+            <h2>Photos</h2>
+            <button type="button" class="primary new">New photo</button>
+          </div>
+          <ul class="list"></ul>
+        </div>
+        <form hidden>
+          <h2></h2>
+          <input type="hidden" name="path">
+          <input type="hidden" name="sha">
+          <label for="photo-image">Image <span id="photo-image-hint"></span></label>
+          <img id="photo-preview" alt="" hidden>
+          <input id="photo-image" type="file" name="image" accept=".jpg,.jpeg,.png,.webp,.gif">
+          <label for="photo-title">Title</label>
+          <input id="photo-title" name="title" required>
+          <label for="photo-date">Date</label>
+          <input id="photo-date" type="date" name="date" required>
+          <label for="photo-caption">Caption <span>(optional)</span></label>
+          <textarea id="photo-caption" name="caption" rows="3"></textarea>
+          <label for="photo-tags">Tags <span>(optional, separated by commas)</span></label>
+          <input id="photo-tags" name="tags">
+          <div class="actions">
+            <button class="primary save"></button>
+            <button type="button" class="cancel">Cancel</button>
+            <button type="button" class="remove">Delete</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="home" role="tabpanel" aria-labelledby="tab-home" hidden>
+        <form>
+          <h2>Homepage</h2>
+          <input type="hidden" name="sha">
+          <label for="home-content">Content</label>
+          <div class="editor">
+            <textarea id="home-content" name="content" required></textarea>
+          </div>
+          <p class="hint">Keep the parts like &lt;i class="..."&gt;&lt;/i&gt;, they draw the icons. The preview leaves the icons out.</p>
+          <div class="actions">
+            <button class="primary save">Save changes</button>
+            <button type="button" class="cancel">Undo all changes</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <form>
+          <h2>Settings</h2>
+          <input type="hidden" name="sha">
+          <label for="settings-title">Name of the website</label>
+          <input id="settings-title" name="title" required>
+          <label for="settings-description">Your role <span>(shown under your photo and on Google)</span></label>
+          <input id="settings-description" name="description" required>
+          <label for="settings-cv">CV <span>(choose a PDF only to replace the current one)</span></label>
+          <input id="settings-cv" type="file" name="cv" accept=".pdf">
+          <label for="settings-portrait">Your photo <span>(choose a file only to replace this one)</span></label>
+          <img id="portrait-preview" alt="Your photo">
+          <input id="settings-portrait" type="file" name="portrait" accept=".jpg,.jpeg,.png,.webp">
+          <label for="settings-contact">Contact details</label>
+          <div class="editor short">
+            <textarea id="settings-contact" name="contact" required></textarea>
+          </div>
+          <p class="hint">Keep an empty line between two details.</p>
+          <label for="settings-unsplash">Unsplash username</label>
+          <input id="settings-unsplash" name="unsplash" required>
+          <div class="actions">
+            <button class="primary save">Save changes</button>
+            <button type="button" class="cancel">Undo all changes</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <template id="toolbar">
+      <div class="toolbar">
+        <button type="button" data-wrap="**" title="Bold (Ctrl+B)"><b>B</b></button>
+        <button type="button" data-wrap="_" title="Italic (Ctrl+I)"><i>I</i></button>
+        <button type="button" data-dialog="link" title="Link (Ctrl+K)">Link</button>
+        <button type="button" data-dialog="image" title="Image">Image</button>
+        <button type="button" data-line="## " title="Heading">Heading</button>
+        <button type="button" data-line="- " title="List">List</button>
+        <button type="button" data-line="> " title="Quote">Quote</button>
+        <button type="button" class="toggle-preview" aria-pressed="false">Preview</button>
+      </div>
+    </template>
+
+    <dialog id="link-dialog" aria-labelledby="link-heading">
+      <form method="dialog">
+        <h2 id="link-heading">Add a link</h2>
+        <label for="link-text">Text</label>
+        <input id="link-text" required>
+        <label for="link-url">Address</label>
+        <input id="link-url" placeholder="https://" required>
+        <div class="actions">
+          <button type="button" class="cancel">Cancel</button>
+          <button class="primary">Add link</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="image-dialog" aria-labelledby="image-heading">
+      <form method="dialog">
+        <h2 id="image-heading">Add an image</h2>
+        <label for="image-file">Image</label>
+        <input id="image-file" type="file" name="image" accept=".jpg,.jpeg,.png,.webp,.gif" required>
+        <label for="image-description">Description</label>
+        <input id="image-description" name="description" required>
+        <p class="hint">The image is public on GitHub as soon as you add it, even in a draft.</p>
+        <div class="actions">
+          <button type="button" class="cancel">Cancel</button>
+          <button class="primary save">Add image</button>
+        </div>
+      </form>
+    </dialog>
 
     <script>
-      // Shrinks big photos before the upload so the gallery stays fast.
-      // This also drops hidden details such as the GPS location.
-      var MAX_SIDE = 1600;
-      var photoInput = document.querySelector('[name=image]');
-      photoInput.addEventListener('change', function () {
-        var file = photoInput.files[0];
-        if (!file || file.type === 'image/gif') return;
-        var button = photoInput.form.querySelector('button');
-        button.disabled = true;
-        createImageBitmap(file).then(function (image) {
-          var scale  = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
-          var canvas = document.createElement('canvas');
-          canvas.width  = Math.round(image.width * scale);
-          canvas.height = Math.round(image.height * scale);
-          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-          return new Promise(function (resolve) { canvas.toBlob(resolve, file.type, 0.85); });
-        }).then(function (blob) {
-          var files = new DataTransfer();
-          files.items.add(new File([blob], file.name, { type: blob.type }));
-          photoInput.files = files.files;
-        }).catch(function () {
-          photoInput.value = '';
-          photoInput.form.querySelector('.status').textContent = 'This image could not be read. Try another file.';
-        }).finally(function () { button.disabled = false; });
+      var site = {};
+
+      function $(selector, parent) { return (parent || document).querySelector(selector); }
+
+      function server(name, value) {
+        return new Promise(function (resolve, reject) {
+          var run = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+          if (value === undefined) run[name]();
+          else run[name](value);
+        });
+      }
+
+      function say(text, kind) {
+        var box = $('#message');
+        box.textContent = text;
+        box.className = kind || '';
+        box.hidden = !text;
+      }
+
+      function fail(err) {
+        say(err.message, 'error');
+        $('#message').scrollIntoView({ block: 'nearest' });
+      }
+
+      // A form is dirty while it has changes that are not saved.
+      function dirty(form, value) { form.classList.toggle('dirty', value); }
+      function mayLeave(form) { return !form.matches('.dirty') || confirm('Leave without saving your changes?'); }
+      window.addEventListener('beforeunload', function (e) { if ($('form.dirty')) e.preventDefault(); });
+      document.querySelectorAll('main form').forEach(function (form) {
+        form.addEventListener('input', function () { dirty(form, true); });
       });
 
-      document.querySelectorAll('form').forEach(function (form) {
-        var button = form.querySelector('button');
-        var status = form.querySelector('.status');
-        form.elements.date.valueAsDate = new Date();
+      // Sends a form to the server, then loads the new content.
+      function send(form, action, done) {
+        var buttons = form.querySelectorAll('.actions button');
+        buttons.forEach(function (button) { button.disabled = true; });
+        say('Saving...', 'busy');
+        server(action, form).then(function (message) {
+          dirty(form, false);
+          if (done) done();
+          return refresh().then(function () { say(message); });
+        }).catch(fail).finally(function () {
+          buttons.forEach(function (button) { button.disabled = false; });
+        });
+      }
 
-        function done(message, ok) {
-          button.disabled = false;
-          status.textContent = message;
-          if (ok) {
-            form.reset();
-            form.elements.date.valueAsDate = new Date();
+      /* Tabs */
+      var tabs = [$('#tab-posts'), $('#tab-photos'), $('#tab-home'), $('#tab-settings')];
+      function openTab(tab) {
+        tabs.forEach(function (other) {
+          var active = other === tab;
+          other.setAttribute('aria-selected', active);
+          other.tabIndex = active ? 0 : -1;
+          $('#' + other.getAttribute('aria-controls')).hidden = !active;
+        });
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () { openTab(tab); });
+        tab.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+          openTab(next);
+          next.focus();
+        });
+      });
+
+      /* Posts and photos: each tab shows either its list or its form */
+      function setUp(options) {
+        var panel    = $(options.panel);
+        var overview = $('.overview', panel);
+        var form     = $('form', panel);
+        var save     = $('.save', form);
+
+        function close() {
+          form.hidden = true;
+          overview.hidden = false;
+          dirty(form, false);
+        }
+
+        function open(item) {
+          var published = item && !item.draft;
+          say('');
+          form.reset();
+          form.elements.path.value  = published ? item[options.key] : '';
+          form.elements.sha.value   = published ? item.sha || site.gallerySha : '';
+          form.elements.title.value = item ? item.title : '';
+          if (published) form.elements.date.value = item.date;
+          else form.elements.date.valueAsDate = new Date();
+          $('h2', form).textContent = (item ? 'Edit ' : 'New ') + (item && item.draft ? 'draft' : options.name);
+          save.textContent = published ? 'Save changes' : 'Publish ' + options.name;
+          $('.remove', form).hidden = !item;
+          options.fill(form, item, published);
+          overview.hidden = true;
+          form.hidden = false;
+          dirty(form, false);
+          window.scrollTo(0, 0);
+          form.elements.title.focus();
+        }
+
+        function render(items) {
+          var list = $('.list', panel);
+          list.replaceChildren();
+          items.forEach(function (item) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            if (item.image) {
+              var img = document.createElement('img');
+              img.src = site.imageBase + item.image;
+              img.alt = '';
+              img.loading = 'lazy';
+              button.appendChild(img);
+            }
+            var text  = document.createElement('span');
+            var title = document.createElement('strong');
+            var date  = document.createElement('small');
+            title.textContent = item.title;
+            date.textContent  = item.draft ? 'Draft, only you can see it' : item.date;
+            text.append(title, date);
+            button.appendChild(text);
+            button.addEventListener('click', function () { open(item); });
+            var row = document.createElement('li');
+            row.appendChild(button);
+            list.appendChild(row);
+          });
+          if (!items.length) {
+            var empty = document.createElement('li');
+            empty.className = 'empty';
+            empty.textContent = 'Nothing here yet.';
+            list.appendChild(empty);
           }
         }
 
+        $('.new', panel).addEventListener('click', function () { open(null); });
+        $('.cancel', form).addEventListener('click', function () {
+          if (!mayLeave(form)) return;
+          say('');
+          close();
+        });
+        $('.remove', form).addEventListener('click', function () {
+          if (confirm('Delete "' + form.elements.title.value + '"?')) send(form, options.remove, close);
+        });
         form.addEventListener('submit', function (e) {
           e.preventDefault();
-          button.disabled = true;
-          status.textContent = 'Publishing...';
-          google.script.run
-            .withSuccessHandler(function (message) { done(message, true); })
-            .withFailureHandler(function (err) { done(err.message, false); })
-            [form.dataset.action](form);
+          send(form, options.save, close);
+        });
+        if (options.draft) $('.draft', form).addEventListener('click', function () { send(form, options.draft, close); });
+        return render;
+      }
+
+      var renderPosts = setUp({
+        panel: '#posts', name: 'post', key: 'path', save: 'savePost', draft: 'saveDraft', remove: 'removePost',
+        fill: function (form, post, published) {
+          form.elements.content.value = post ? post.content : '';
+          form.elements.draft.value   = post && post.draft || '';
+          $('.draft', form).hidden    = published;
+          $('#post-date-hint').hidden = !published;
+          showPreview(form.elements.content, false);
+        }
+      });
+
+      var renderPhotos = setUp({
+        panel: '#photos', name: 'photo', key: 'image', save: 'savePhoto', remove: 'removePhoto',
+        fill: function (form, photo) {
+          form.elements.caption.value = photo ? photo.caption || '' : '';
+          form.elements.tags.value    = photo ? (photo.tags || []).join(', ') : '';
+          form.elements.image.required = !photo;
+          $('#photo-image-hint').textContent = photo ? '(choose a file only to replace this one)' : '';
+          showImage(photo ? site.imageBase + photo.image : '');
+        }
+      });
+
+      /* Homepage and settings: one form each, always open */
+      function setUpPage(panel, action, fill) {
+        var form = $('form', $(panel));
+        function show() {
+          form.reset();
+          fill(form.elements);
+          dirty(form, false);
+        }
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          send(form, action);
+        });
+        $('.cancel', form).addEventListener('click', function () { if (mayLeave(form)) show(); });
+        return function () { if (!form.matches('.dirty')) show(); };
+      }
+
+      var renderHome = setUpPage('#home', 'saveHome', function (fields) {
+        fields.content.value = site.home.content;
+        fields.sha.value     = site.home.sha;
+      });
+
+      var renderSettings = setUpPage('#settings', 'saveSettings', function (fields) {
+        ['title', 'description', 'unsplash', 'contact', 'sha'].forEach(function (name) {
+          fields[name].value = site.settings[name];
+        });
+        $('#portrait-preview').src = site.settings.portrait;
+      });
+
+      function refresh() {
+        return server('load').then(function (data) {
+          site = data;
+          renderPosts(site.drafts.concat(site.posts));
+          renderPhotos(site.photos);
+          renderHome();
+          renderSettings();
+        });
+      }
+
+      /* Markdown editor */
+      var editor; // the text box in use
+
+      // Goes through the browser's own typing command, so Ctrl+Z keeps working.
+      function replaceSelection(text) {
+        editor.focus();
+        if (!document.execCommand('insertText', false, text)) {
+          editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end');
+          dirty(editor.form, true);
+        }
+      }
+
+      function selected() { return editor.value.slice(editor.selectionStart, editor.selectionEnd); }
+
+      function wrap(mark) {
+        var text  = selected();
+        var start = editor.selectionStart;
+        var on    = text.length > 2 * mark.length && text.startsWith(mark) && text.endsWith(mark);
+        var inner = on ? text.slice(mark.length, -mark.length) : text;
+        replaceSelection(on ? inner : mark + inner + mark);
+        if (!on) start += mark.length;
+        editor.setSelectionRange(start, start + inner.length);
+      }
+
+      function prefixLines(mark) {
+        var value = editor.value;
+        var start = value.lastIndexOf('\n', editor.selectionStart - 1) + 1;
+        var end   = value.indexOf('\n', editor.selectionEnd);
+        if (end === -1) end = value.length;
+        var lines = value.slice(start, end).split('\n');
+        var on    = lines.every(function (line) { return line.startsWith(mark); });
+        editor.setSelectionRange(start, end);
+        replaceSelection(lines.map(function (line) { return on ? line.slice(mark.length) : mark + line; }).join('\n'));
+      }
+
+      // Spaces and brackets would end a Markdown link too early.
+      function link(text, url) {
+        return '[' + text + '](' + url.replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29') + ')';
+      }
+
+      function openDialog(name) {
+        var dialog = $('#' + name + '-dialog');
+        $('form', dialog).reset();
+        if (name === 'link') $('#link-text').value = selected();
+        dialog.showModal();
+        $(name === 'link' && selected() ? '#link-url' : 'input', dialog).focus();
+      }
+      document.querySelectorAll('dialog').forEach(function (dialog) {
+        $('.cancel', dialog).addEventListener('click', function () { dialog.close(); });
+      });
+
+      $('#link-dialog form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var url = $('#link-url').value.trim();
+        if (/^[\w-]+(\.[\w-]+)+([\/?#]|$)/.test(url)) url = 'https://' + url;
+        $('#link-dialog').close();
+        replaceSelection(link($('#link-text').value, url));
+      });
+
+      $('#image-dialog form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var dialog = $('#image-dialog');
+        var save   = $('.save', dialog);
+        save.disabled = true;
+        save.textContent = 'Uploading...';
+        server('uploadImage', e.target).then(function (path) {
+          if (!dialog.open) return;
+          dialog.close();
+          replaceSelection('!' + link($('#image-description').value.replace(/[\[\]]/g, ''), path));
+        }).catch(function (err) {
+          dialog.close();
+          fail(err);
+        }).finally(function () {
+          save.disabled = false;
+          save.textContent = 'Add image';
         });
       });
+
+      document.querySelectorAll('.editor').forEach(function (box) {
+        var area    = $('textarea', box);
+        var preview = document.createElement('div');
+        preview.className = 'preview';
+        preview.hidden = true;
+        box.prepend($('#toolbar').content.cloneNode(true));
+        box.append(preview);
+
+        $('.toolbar', box).addEventListener('click', function (e) {
+          var button = e.target.closest('button');
+          if (!button) return;
+          if (button.matches('.toggle-preview')) return area.hidden ? showPreview(area, false) : loadPreview(area);
+          editor = area;
+          showPreview(area, false);
+          if (button.dataset.wrap) wrap(button.dataset.wrap);
+          else if (button.dataset.line) prefixLines(button.dataset.line);
+          else openDialog(button.dataset.dialog);
+        });
+        area.addEventListener('focus', function () { editor = area; });
+        area.addEventListener('keydown', function (e) {
+          if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+          var action = {
+            b: function () { wrap('**'); },
+            i: function () { wrap('_'); },
+            k: function () { openDialog('link'); }
+          }[e.key.toLowerCase()];
+          if (action) { e.preventDefault(); action(); }
+        });
+        // Pasting an address over selected text turns the text into a link.
+        area.addEventListener('paste', function (e) {
+          var url = e.clipboardData.getData('text/plain').trim();
+          if (!selected() || !/^https?:\/\/\S+$/.test(url)) return;
+          e.preventDefault();
+          replaceSelection(link(selected(), url));
+        });
+      });
+
+      function showPreview(area, on) {
+        var toggle = $('.toggle-preview', area.parentNode);
+        $('.preview', area.parentNode).hidden = !on;
+        area.hidden = on;
+        toggle.textContent = on ? 'Back to editing' : 'Preview';
+        toggle.setAttribute('aria-pressed', on);
+      }
+
+      function loadPreview(area) {
+        var box = $('.preview', area.parentNode);
+        box.textContent = 'Loading preview...';
+        showPreview(area, true);
+        // GitHub renders the Markdown and removes anything unsafe from it.
+        server('preview', area.value).then(function (html) {
+          var page = new DOMParser().parseFromString(html, 'text/html');
+          page.querySelectorAll('img[src^="/"]').forEach(function (img) { img.src = site.imageBase + img.getAttribute('src'); });
+          page.querySelectorAll('a').forEach(function (a) { a.target = '_blank'; });
+          box.replaceChildren.apply(box, page.body.childNodes);
+        }).catch(function (err) { showPreview(area, false); fail(err); });
+      }
+
+      /* Photos */
+      function showImage(src) {
+        $('#photo-preview').src = src;
+        $('#photo-preview').hidden = !src;
+      }
+
+      // Shrinks big photos before the upload so the website stays fast.
+      // This also drops hidden details such as the GPS location.
+      var MAX_SIDE = 1600;
+      // With a size in "crop", the image is cut to exactly that size instead.
+      function shrink(input, show, crop) {
+        var file = input.files[0];
+        if (!file) return;
+        if (file.type === 'image/gif') return show(URL.createObjectURL(file));
+        var save = $('.save', input.form);
+        save.disabled = true;
+        createImageBitmap(file).then(function (image) {
+          var scale  = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+          if (crop) scale = Math.max(crop.width / image.width, crop.height / image.height);
+          var width  = Math.round(image.width * scale);
+          var height = Math.round(image.height * scale);
+          var canvas = document.createElement('canvas');
+          canvas.width  = crop ? crop.width : width;
+          canvas.height = crop ? crop.height : height;
+          canvas.getContext('2d').drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+          return new Promise(function (resolve) { canvas.toBlob(resolve, crop ? 'image/jpeg' : file.type, 0.85); });
+        }).then(function (blob) {
+          var files = new DataTransfer();
+          files.items.add(new File([blob], file.name, { type: blob.type }));
+          input.files = files.files;
+          show(URL.createObjectURL(blob));
+        }).catch(function () {
+          input.value = '';
+          alert('This image could not be read. Try another file.');
+        }).finally(function () { save.disabled = false; });
+      }
+      $('#photo-image').addEventListener('change', function (e) { shrink(e.target, showImage); });
+      $('#image-file').addEventListener('change', function (e) { shrink(e.target, function () {}); });
+      $('#settings-portrait').addEventListener('change', function (e) {
+        shrink(e.target, function (src) { $('#portrait-preview').src = src; }, { width: 800, height: 1067 });
+      });
+
+      say('Loading...', 'busy');
+      refresh().then(function () { say(''); }).catch(fail);
     </script>
   </body>
 </html>

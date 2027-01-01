@@ -4,12 +4,9 @@ title: Contact Me
 permalink: /contact/
 ---
 
+{% capture details %}{% include contact.md %}{% endcapture %}
 <div class="contact-info">
-  <p><strong>Email:</strong> mahdinejad(dot)amirhossein<wbr>(at)gmail(dot)com</p>
-  <p><strong>Location:</strong> Genova, Italy</p>
-  <p><strong>LinkedIn:</strong> <a href="https://www.linkedin.com/in/amirhossein-mahdinejad/" target="_blank" rel="noopener">amirhossein-mahdinejad</a></p>
-  <p><strong>GitHub:</strong> <a href="https://github.com/TheMn" target="_blank" rel="noopener">TheMn</a></p>
-  <p><strong>Book a meeting:</strong> <a href="https://calendar.app.google/i2HSvn5KC1CNQxqF9" target="_blank" rel="noopener">A 30-Minute Sync</a></p>
+  {{ details | markdownify | replace: '<a href="http', '<a target="_blank" rel="noopener" href="http' }}
 </div>
 
 <div class="contact-form">
@@ -22,25 +19,25 @@ permalink: /contact/
 
     <div class="form-group">
       <label for="cf-name">Full Name <span class="required">*</span></label>
-      <input type="text" id="cf-name" name="name" placeholder="Jane Smith" required>
+      <input type="text" id="cf-name" name="name" maxlength="100" placeholder="Jane Smith" required>
       <span class="form-error" id="err-name">Please enter your name.</span>
     </div>
 
     <div class="form-group">
       <label for="cf-email">Your Email <span class="required">*</span></label>
-      <input type="email" id="cf-email" name="email" placeholder="jane@example.com" required>
+      <input type="email" id="cf-email" name="email" maxlength="200" placeholder="jane@example.com" required>
       <span class="form-error" id="err-email">Please enter a valid email address.</span>
     </div>
 
     <div class="form-group">
       <label for="cf-subject">Subject <span class="required">*</span></label>
-      <input type="text" id="cf-subject" name="subject" placeholder="What's this about?" required>
+      <input type="text" id="cf-subject" name="subject" maxlength="200" placeholder="What's this about?" required>
       <span class="form-error" id="err-subject">Please enter a subject.</span>
     </div>
 
     <div class="form-group">
       <label for="cf-message">Message <span class="required">*</span></label>
-      <textarea id="cf-message" name="message" placeholder="Your message" required></textarea>
+      <textarea id="cf-message" name="message" maxlength="5000" placeholder="Your message" required></textarea>
       <span class="form-error" id="err-message">Please enter a message.</span>
     </div>
 
