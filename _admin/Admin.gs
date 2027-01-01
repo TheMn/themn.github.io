@@ -105,18 +105,25 @@ function loadAnalysis() {
 
   var pages  = hits.filter(function (hit) { return !hit.event; });
   var visits = daily(function (hit) { return !hit.event; });
-  return {
-    downloads: event('cv-download'),
-    messages: event('contact-message'),
-    visits: compare(visits),
-    chart: visits.slice(DAYS).map(function (count, i) { return { day: days[DAYS + i], count: count }; }),
-    sources: pages.length ? sources_(goatcounter_(code, 'toprefs', {
+  function list(name) {
+    if (!pages.length) return [];
+    return goatcounter_(code, name, {
       start: day(1 - DAYS),
       end: day(2),
       limit: 100,
       // Without this, downloads and messages would count as visits too.
       include_paths: pages.map(function (hit) { return hit.path_id; }).join(',')
-    }).stats || []) : []
+    }).stats || [];
+  }
+  return {
+    downloads: event('cv-download'),
+    messages: event('contact-message'),
+    visits: compare(visits),
+    chart: visits.slice(DAYS).map(function (count, i) { return { day: days[DAYS + i], count: count }; }),
+    sources: sources_(list('toprefs')),
+    countries: list('locations').slice(0, 8).map(function (place) {
+      return { name: place.name === '(unknown)' ? 'Unknown' : place.name, count: place.count };
+    })
   };
 }
 
@@ -471,13 +478,20 @@ function github_(path, payload) {
 
 function goatcounter_(code, page, query) {
   var params = Object.keys(query).map(function (key) { return key + '=' + encodeURIComponent(query[key]); }).join('&');
-  var response = UrlFetchApp.fetch('https://' + code + '.goatcounter.com/api/v0/stats/' + page + '?' + params, {
+  var url = 'https://' + code + '.goatcounter.com/api/v0/stats/' + page + '?' + params;
+  var options = {
     contentType: 'application/json',
     headers: {
       Authorization: 'Bearer ' + PropertiesService.getScriptProperties().getProperty('GOATCOUNTER_TOKEN')
     },
     muteHttpExceptions: true
-  });
+  };
+  var response = UrlFetchApp.fetch(url, options);
+  // GoatCounter takes 4 requests per second, so wait a moment after too many.
+  if (response.getResponseCode() === 429) {
+    Utilities.sleep(1500);
+    response = UrlFetchApp.fetch(url, options);
+  }
   var status = response.getResponseCode();
   if (status === 401 || status === 403) throw new Error('GoatCounter did not accept the token. Check GOATCOUNTER_TOKEN and its "Read statistics" permission.');
   if (status >= 300) throw new Error('GoatCounter did not send the numbers (error ' + status + '). Check the account name in Settings, or try again later.');
